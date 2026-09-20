@@ -8,7 +8,7 @@ playwright-report
 coverage
 tests
 docs
-supabase
+supabase/migrations
 scripts
 *.tsbuildinfo
 AGENTS.md
