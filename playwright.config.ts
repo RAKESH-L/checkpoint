@@ -3,7 +3,10 @@ export default defineConfig({
   testDir: "./tests/browser",
   timeout: 120000,
   expect: { timeout: 30000 },
-  use: { baseURL: "http://localhost:3100", trace: "retain-on-failure" },
+  use: {
+    baseURL: process.env.PLAYWRIGHT_BASE_URL || "http://localhost:3100",
+    trace: "retain-on-failure",
+  },
   projects: [
     {
       name: "desktop",
