@@ -1,19 +1,25 @@
 "use client";
 
 import { useState } from "react";
+import { learningVisuals } from "./handwritten-visuals";
 import { Icon } from "@/components/ui/icon";
 
 const steps = [
   {
     title: "Picture the concept",
     short: "See it",
+    visual: "see",
+    heading: "Start with the concept.",
     icon: "book",
     text: "A distinctive layout, a sketch, a highlighted connection. Give yourself visual cues to recall when the question comes up.",
-    takeaway: "Recall the shape of the page, then rebuild the idea.",
+    takeaway:
+      "Understand the shape of the concept before memorising the details.",
   },
   {
     title: "Connect the dots",
     short: "Connect it",
+    visual: "connect",
+    heading: "One concept. A few useful connections.",
     icon: "layers",
     text: "Mind maps bring the definition, example, and trade-off into one picture. Practise following the connections instead of memorising isolated lines.",
     takeaway: "Connect a definition to how it behaves in a real system.",
@@ -21,10 +27,11 @@ const steps = [
   {
     title: "Make your answer count",
     short: "Explain it",
+    visual: "explain",
+    heading: "Turn the idea into an interview answer.",
     icon: "spark",
     text: "Use focused details to go beyond a textbook answer. Explain the why, share an example, and discuss a trade-off—the kind of depth an interviewer can explore with you.",
-    takeaway:
-      "Turn a familiar concept into a clear, specific interview answer.",
+    takeaway: "Definition → Why → Example → Nuance.",
   },
 ] as const;
 
@@ -32,6 +39,7 @@ export function HandwrittenBenefits() {
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
   const step = steps[active];
+  const Visual = learningVisuals[step.visual];
 
   return (
     <section
@@ -109,105 +117,15 @@ export function HandwrittenBenefits() {
             className={`mindmap-scene ${paused ? "mindmap-paused" : ""}`}
           >
             <div className="relative rounded-3xl border border-slate-200 bg-white p-5 shadow-2xl shadow-indigo-950/10 sm:p-8">
-              <div className="mb-6 flex items-center justify-between gap-3">
-                <div>
-                  <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-slate-500">
-                    Inside a clearer answer
+              <div key={step.visual} className="handwritten-transition">
+                <div className="mb-6">
+                  <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-indigo-600">
+                    {step.short}
                   </p>
-                  <p className="mt-1 text-sm font-semibold">
-                    One concept. A few useful connections.
-                  </p>
+                  <h3 className="mt-2 text-lg font-semibold">{step.heading}</h3>
                 </div>
-                <span className="hidden rounded-full bg-amber-100 px-3 py-1.5 text-[10px] font-semibold text-amber-800 sm:block">
-                  Illustrative study map
-                </span>
-              </div>
-              <div
-                key={active}
-                className={`mindmap-board relative rounded-2xl border border-indigo-100 bg-[#fafaff] p-4 sm:p-6 mindmap-step-${active}`}
-              >
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 400 320"
-                  preserveAspectRatio="none"
-                  className="pointer-events-none absolute inset-0 size-full text-indigo-300"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                >
-                  <path
-                    className="mindmap-line"
-                    d="M200 156 C200 90 100 90 100 62 M200 156 C200 90 300 90 300 62 M200 164 C200 232 100 232 100 266 M200 164 C200 232 300 232 300 266"
-                    strokeDasharray="5 5"
-                  />
-                </svg>
-                <div className="relative grid grid-cols-2 gap-x-5 gap-y-8 sm:gap-x-10">
-                  <div className="mindmap-node rounded-xl border border-indigo-200 bg-white p-3 shadow-sm">
-                    <p className="text-[9px] font-bold uppercase tracking-widest text-indigo-600">
-                      The idea
-                    </p>
-                    <p className="mt-1.5 text-xs font-semibold sm:text-sm">
-                      Idempotency
-                    </p>
-                    <p className="mt-1 text-[11px] leading-5 text-slate-500">
-                      Repeat a request.
-                      <br />
-                      Same intended effect.
-                    </p>
-                  </div>
-                  <div className="mindmap-node rounded-xl border border-purple-200 bg-white p-3 shadow-sm [animation-delay:120ms]">
-                    <p className="text-[9px] font-bold uppercase tracking-widest text-purple-600">
-                      An example
-                    </p>
-                    <p className="mt-1.5 text-xs font-semibold sm:text-sm">
-                      PUT /profile
-                    </p>
-                    <p className="mt-1 text-[11px] leading-5 text-slate-500">
-                      Set the same values.
-                      <br />
-                      The state stays the same.
-                    </p>
-                  </div>
-                  <div className="col-span-2 flex justify-center">
-                    <div className="mindmap-center rounded-2xl bg-indigo-600 px-8 py-4 text-center text-white shadow-lg shadow-indigo-600/25">
-                      <Icon
-                        name="layers"
-                        className="mx-auto mb-2 size-5 text-indigo-200"
-                      />
-                      <p className="text-lg font-semibold tracking-tight">
-                        REST APIs
-                      </p>
-                      <p className="mt-1 text-[10px] text-indigo-100">
-                        An idea you can explain
-                      </p>
-                    </div>
-                  </div>
-                  <div className="mindmap-node rounded-xl border border-emerald-200 bg-white p-3 shadow-sm [animation-delay:240ms]">
-                    <p className="text-[9px] font-bold uppercase tracking-widest text-emerald-700">
-                      Why it matters
-                    </p>
-                    <p className="mt-1.5 text-xs font-semibold sm:text-sm">
-                      Safer retries
-                    </p>
-                    <p className="mt-1 text-[11px] leading-5 text-slate-500">
-                      Handle a lost response
-                      <br />
-                      without repeating effects.
-                    </p>
-                  </div>
-                  <div className="mindmap-node rounded-xl border border-amber-200 bg-white p-3 shadow-sm [animation-delay:360ms]">
-                    <p className="text-[9px] font-bold uppercase tracking-widest text-amber-700">
-                      The nuance
-                    </p>
-                    <p className="mt-1.5 text-xs font-semibold sm:text-sm">
-                      Effect ≠ response
-                    </p>
-                    <p className="mt-1 text-[11px] leading-5 text-slate-500">
-                      Status codes may differ.
-                      <br />
-                      The intended effect doesn’t.
-                    </p>
-                  </div>
+                <div className="mindmap-board relative rounded-2xl border border-indigo-100 bg-[#fafaff] p-3 sm:p-6">
+                  <Visual />
                 </div>
               </div>
               <div
@@ -216,13 +134,9 @@ export function HandwrittenBenefits() {
                 className="mt-5 rounded-xl bg-slate-950 p-4 text-sm leading-7 text-slate-200"
               >
                 <p className="mb-1 text-[10px] font-semibold uppercase tracking-widest text-indigo-300">
-                  {active === 2 ? "Try explaining it" : step.short}
+                  {step.short}
                 </p>
-                <p>
-                  {active === 2
-                    ? "“An idempotent request has the same intended effect when repeated. That makes retries safer, even if the response code changes.”"
-                    : step.takeaway}
-                </p>
+                <p>{step.takeaway}</p>
               </div>
               <div className="mt-4 flex items-center justify-between gap-4">
                 <span className="text-[10px] text-slate-500">

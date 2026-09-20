@@ -120,11 +120,15 @@ button:disabled {
     border-color 0.3s ease,
     box-shadow 0.3s ease;
 }
-.mindmap-step-1 .mindmap-node {
-  box-shadow: 0 4px 18px #6366f11a;
-}
-.mindmap-step-2 .mindmap-center {
-  background: #4338ca;
+@keyframes learning-change {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 @keyframes map-flow {
   to {
@@ -157,6 +161,12 @@ button:disabled {
   }
   .hero-float {
     animation: float 7s ease-in-out infinite;
+  }
+  .handwritten-transition {
+    animation: learning-change 300ms ease both;
+  }
+  .mindmap-paused .handwritten-transition {
+    animation: none;
   }
   .mindmap-line {
     animation: map-flow 7s linear infinite;
