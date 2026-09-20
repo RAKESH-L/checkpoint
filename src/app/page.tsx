@@ -6,6 +6,7 @@ import { NoteGrid } from "@/components/notes/note-grid";
 import { CategoryCard } from "@/components/categories/category-card";
 import { SectionHeader } from "@/components/ui/section-header";
 import { EmptyState } from "@/components/ui/empty-state";
+import { FeedbackSection } from "@/components/feedback/feedback-section";
 export default async function Home() {
   const [featured, categoryResult] = await Promise.all([
     getPublishedNotes({ featured: "true" }, 3),
@@ -82,6 +83,7 @@ export default async function Home() {
         </section>
       )}
       <HomeCTA />
+      <FeedbackSection />
     </>
   );
 }

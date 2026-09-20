@@ -1,53 +1,11 @@
 import Link from "next/link";
 import { SectionHeader } from "@/components/ui/section-header";
-import { Icon, type IconName } from "@/components/ui/icon";
-const benefits: { icon: IconName; title: string; text: string }[] = [
-  {
-    icon: "clock",
-    title: "Revision that fits your day",
-    text: "Return to the essentials before a call, between classes, or on your commute.",
-  },
-  {
-    icon: "layers",
-    title: "See how ideas connect",
-    text: "Visual explanations and memory diagrams help concepts fall into place.",
-  },
-  {
-    icon: "code",
-    title: "Beyond the definition",
-    text: "Practical examples, coding concepts, and answers with interview context.",
-  },
-  {
-    icon: "spark",
-    title: "A small investment in you",
-    text: "Affordable notes to explore at your own pace. Purchases are coming soon.",
-  },
-];
+import { Icon } from "@/components/ui/icon";
+import { HandwrittenBenefits } from "./handwritten-benefits";
 export function ValueSections() {
   return (
     <>
-      <section className="reveal border-y border-slate-200 bg-white">
-        <div className="site-container section-space">
-          <SectionHeader
-            eyebrow="A human touch to technical prep"
-            title="Not another endless tab."
-            description="The value of a good notebook: the important ideas, in a form you can come back to."
-          />
-          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
-            {benefits.map((b) => (
-              <div key={b.title}>
-                <span className="mb-5 flex size-12 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
-                  <Icon name={b.icon} />
-                </span>
-                <h3 className="font-semibold">{b.title}</h3>
-                <p className="mt-3 text-sm leading-7 text-slate-500">
-                  {b.text}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+      <HandwrittenBenefits />
       <section className="site-container section-space reveal">
         <SectionHeader
           eyebrow="For the chapter you’re in"

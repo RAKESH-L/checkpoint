@@ -13,6 +13,7 @@ export function AdminSidebar() {
           ["/admin/notes", "Notes"],
           ["/admin/notes/new", "Add Note"],
           ["/admin/categories", "Categories"],
+          ["/admin/feedback", "Feedback"],
           ["/admin/settings", "Settings"],
         ].map(([href, label]) => (
           <Link

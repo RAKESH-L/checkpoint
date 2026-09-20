@@ -38,6 +38,9 @@ export function Footer() {
           <Link className="footer-link" href="/contact">
             Contact
           </Link>
+          <Link className="footer-link" href="/#feedback">
+            Share feedback
+          </Link>
           <p className="mt-4 text-xs leading-6 text-slate-500">
             LinkedIn · Instagram · YouTube
             <br />
