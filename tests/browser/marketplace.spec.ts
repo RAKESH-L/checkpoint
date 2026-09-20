@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-test("public navigation, existing sample, purchase dialog and private admin", async ({
+test("public navigation, published note, purchase dialog and private admin", async ({
   page,
 }, testInfo) => {
   await page.goto("/");
@@ -37,14 +37,13 @@ test("public navigation, existing sample, purchase dialog and private admin", as
       .getByRole("navigation", { name: "Main navigation" })
       .getByRole("link", { name: "Explore Notes" })
       .click();
-  await expect(
-    page.getByRole("heading", { name: "Spring Boot Interview Notes" }),
-  ).toBeVisible();
-  await page.getByRole("link", { name: "View Details" }).first().click();
-  await expect(
-    page.getByRole("heading", { name: "Spring Boot Interview Notes" }),
-  ).toBeVisible();
-  await expect(page.getByText("₹15.00", { exact: true })).toBeVisible();
+  const firstNote = page.getByRole("article").first();
+  await expect(firstNote.getByRole("heading")).toBeVisible();
+  const noteTitle = await firstNote.getByRole("heading").innerText();
+  const notePrice = await firstNote.getByText(/^₹[\d,.]+$/).innerText();
+  await firstNote.getByRole("link", { name: "View Details" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(noteTitle);
+  await expect(page.getByText(notePrice, { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Purchase · Coming Soon" }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.keyboard.press("Escape");
@@ -69,7 +68,7 @@ test("public navigation, existing sample, purchase dialog and private admin", as
       .first()
       .click();
   await expect(
-    page.getByRole("heading", { name: "Spring Boot Interview Notes" }),
+    page.getByRole("heading", { name: noteTitle, exact: true }),
   ).toBeVisible();
   await page.goto("/admin");
   await expect(page).toHaveURL(/\/login$/);

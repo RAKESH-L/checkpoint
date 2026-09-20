@@ -2,6 +2,16 @@
 
 The project uses Node.js 22, Next.js App Router, and Supabase. Payments remain **Coming Soon**.
 
+Production: **https://checkpoint-sigma-three.vercel.app**
+
+The Vercel production build is ready. Lint, TypeScript, and four desktop/mobile browser checks passed against this URL. The notes canonical URL was verified over HTTPS. Configured production variables are `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and `NEXT_PUBLIC_SITE_URL`. No local contact-email value existed, so none was added.
+
+The live checks cover homepage, published note browsing/details, categories, login, anonymous admin protection, Coming Soon dialogs, feedback form controls, and the animated learning section. They do not submit feedback or sign into a private owner account. Anonymous reads returned no drafts and were denied feedback records; these observations complement, but do not replace, the database policy tests.
+
+The first cloud build failed because an overly broad migration exclusion also skipped the runtime Supabase clients. The rule was narrowed and `scripts/check-deployment-files.mjs` now verifies the clients are included while environment files remain excluded. The corrected deployment and subsequent site-URL redeployment both succeeded.
+
+Automatic GitHub integration still needs repository access granted in [Vercel Git settings](https://vercel.com/invincible23/checkpoint/settings/git). The source was pushed to `RAKESH-L/checkpoint` on `main`; CLI deployment works independently.
+
 ## Checks
 
 Run `npm run lint`, `npm run typecheck`, and `npm run build` before deployment.

@@ -12,9 +12,23 @@ test("categories, feedback UI and animated learning section", async ({
   await expect(
     page.getByRole("form", { name: "Share feedback" }),
   ).toBeVisible();
-  await page.getByRole("radio", { name: "Improve the website" }).check();
+  await page
+    .getByRole("form", { name: "Share feedback" })
+    .locator("label")
+    .filter({ has: page.getByRole("radio", { name: "Improve the website" }) })
+    .click();
+  await expect(
+    page.getByRole("radio", { name: "Improve the website" }),
+  ).toBeChecked();
   await expect(page.getByLabel("What could we make better?")).toBeVisible();
-  await page.getByRole("radio", { name: "Something else" }).check();
+  await page
+    .getByRole("form", { name: "Share feedback" })
+    .locator("label")
+    .filter({ has: page.getByRole("radio", { name: "Something else" }) })
+    .click();
+  await expect(
+    page.getByRole("radio", { name: "Something else" }),
+  ).toBeChecked();
   await expect(page.getByLabel("Tell us about your idea")).toBeVisible();
   expect(
     await page.evaluate(
