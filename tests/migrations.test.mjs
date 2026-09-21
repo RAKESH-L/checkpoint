@@ -237,5 +237,245 @@ test("migrations preserve sample data and enforce marketplace authorization", as
       );
     },
   );
+
+  await t.test(
+    "004 preserves price data, protects PDF metadata and atomically saves typed previews",
+    async () => {
+      await db.exec("reset role");
+      await db.exec(
+        await readFile(
+          new URL("../supabase/migrations/003_feedback.sql", import.meta.url),
+          "utf8",
+        ),
+      );
+      await db.exec(
+        await readFile(
+          new URL(
+            "../supabase/migrations/004_pricing_and_pdf_previews.sql",
+            import.meta.url,
+          ),
+          "utf8",
+        ),
+      );
+      const sample = (
+        await db.query(
+          "select original_price,discounted_price,price,published from notes where id=1",
+        )
+      ).rows[0];
+      assert.equal(Number(sample.original_price), 15);
+      assert.equal(Number(sample.discounted_price), 15);
+      assert.equal(Number(sample.price), 15);
+      assert.equal(sample.published, true);
+      await identity("authenticated", owner);
+      const updated = {
+        ...payload,
+        slug: "priced-note",
+        original_price: 20,
+        discounted_price: 15,
+        public_preview_page_count: 2,
+        locked_preview_page_count: 2,
+        cover_source: null,
+      };
+      const previews = Array.from({ length: 4 }, (_, i) => ({
+        page_number: i + 1,
+        preview_type: i < 2 ? "public" : "locked",
+        storage_path: `${owner}/page-${i + 1}${i < 2 ? "" : "-locked"}.webp`,
+      }));
+      const save = async (value = updated, images = previews, id = null) =>
+        (
+          await db.query(
+            "select save_marketplace_note($1,$2::jsonb,$3::jsonb) id",
+            [id, JSON.stringify(value), JSON.stringify(images)],
+          )
+        ).rows[0].id;
+      const id = await save();
+      const row = (await db.query("select get_admin_note($1) note", [id]))
+        .rows[0].note;
+      assert.equal(row.pdf_path, payload.pdf_path);
+      assert.equal(row.previews.length, 4);
+      assert.equal(row.previews[2].preview_type, "locked");
+      assert.equal(Number(row.price), 15);
+      assert.equal(Number(row.original_price), 20);
+      for (const patch of [
+        { discounted_price: 21 },
+        { discounted_price: 0 },
+        { original_price: -1 },
+        { public_preview_page_count: -1 },
+        { page_count: 3 },
+        { page_count: null },
+      ])
+        await assert.rejects(() =>
+          save({ ...updated, ...patch }, previews, id),
+        );
+      await assert.rejects(() =>
+        save(
+          updated,
+          [...previews.slice(0, 3), { ...previews[3], preview_type: "public" }],
+          id,
+        ),
+      );
+      assert.equal(
+        (await db.query("select get_admin_note($1) note", [id])).rows[0].note
+          .previews.length,
+        4,
+      );
+      await save(
+        { ...updated, original_price: 15.25, discounted_price: 15.25 },
+        previews,
+        id,
+      );
+      await identity("anon");
+      assert.equal((await db.query("select id from notes")).rows.length, 1);
+      await rejected("select pdf_path from notes");
+      await rejected("select * from notes");
+      await rejected("select get_admin_note($1)", [id]);
+      assert.equal(
+        (await db.query("select * from note_previews")).rows.length,
+        0,
+      );
+      assert.equal(
+        (
+          await db.query(
+            "select * from storage.objects where bucket_id='notes-pdfs'",
+          )
+        ).rows.length,
+        0,
+      );
+      await identity("authenticated", reader);
+      await rejected("select pdf_path from notes");
+      await rejected("select get_admin_note($1)", [id]);
+      await assert.rejects(() => save(updated, previews, id));
+      await identity("authenticated", owner);
+      await db.query("update notes set published=true where id=$1", [id]);
+      await identity("anon");
+      assert.equal((await db.query("select id from notes")).rows.length, 2);
+      assert.equal(
+        (await db.query("select * from note_previews")).rows.length,
+        4,
+      );
+      await identity("authenticated", owner);
+      await db.query("delete from notes where id=$1", [id]);
+      assert.equal(
+        (await db.query("select * from note_previews")).rows.length,
+        0,
+      );
+    },
+  );
+
+  await t.test(
+    "005 synchronizes admin limits atomically without touching existing files",
+    async () => {
+      await db.exec("reset role");
+      await db.exec(
+        await readFile(
+          new URL(
+            "../supabase/migrations/005_configurable_pdf_upload_limit.sql",
+            import.meta.url,
+          ),
+          "utf8",
+        ),
+      );
+      const beforeNotes = (
+        await db.query("select id,price,pdf_path from notes order by id")
+      ).rows;
+      await db.exec("alter table storage.objects add column metadata jsonb");
+      await db.query(
+        "insert into storage.objects(bucket_id,name,metadata) values('notes-pdfs',$1,$2::jsonb)",
+        [
+          `${owner}/existing-80mb.pdf`,
+          JSON.stringify({ size: 80 * 1024 * 1024 }),
+        ],
+      );
+      const beforeFiles = (
+        await db.query("select * from storage.objects order by id")
+      ).rows;
+      const imageBuckets = (
+        await db.query(
+          "select id,file_size_limit,public from storage.buckets where id<>'notes-pdfs' order by id",
+        )
+      ).rows;
+      assert.equal(
+        (await db.query("select pdf_upload_limit_mb from site_settings"))
+          .rows[0].pdf_upload_limit_mb,
+        25,
+      );
+      await identity("authenticated", owner);
+      const check = async (limit) => {
+        assert.equal(
+          (await db.query("select set_pdf_upload_limit($1) result", [limit]))
+            .rows[0].result,
+          limit,
+        );
+        assert.equal(
+          (await db.query("select pdf_upload_limit_mb from site_settings"))
+            .rows[0].pdf_upload_limit_mb,
+          limit,
+        );
+        await db.exec("reset role");
+        const bucket = (
+          await db.query(
+            "select public,file_size_limit from storage.buckets where id='notes-pdfs'",
+          )
+        ).rows[0];
+        assert.equal(bucket.public, false);
+        assert.equal(Number(bucket.file_size_limit), limit * 1024 * 1024);
+        await identity("authenticated", owner);
+      };
+      for (const value of [25, 65, 100, 90, 25]) await check(value);
+      for (const value of [0, -1, 101, null])
+        await rejected("select set_pdf_upload_limit($1)", [value]);
+      await rejected("select set_pdf_upload_limit('not-a-number')");
+      await rejected(
+        "update site_settings set pdf_upload_limit_mb=100 where id=1",
+      );
+      await identity("authenticated", reader);
+      assert.equal(
+        (await db.query("select * from site_settings")).rows.length,
+        0,
+      );
+      await rejected("select set_pdf_upload_limit(65)");
+      await rejected("update site_settings set pdf_upload_limit_mb=65");
+      await identity("anon");
+      await rejected("select set_pdf_upload_limit(65)");
+      await rejected("select * from site_settings");
+      await db.exec("reset role");
+      assert.deepEqual(
+        (await db.query("select id,price,pdf_path from notes order by id"))
+          .rows,
+        beforeNotes,
+      );
+      assert.deepEqual(
+        (await db.query("select * from storage.objects order by id")).rows,
+        beforeFiles,
+      );
+      assert.deepEqual(
+        (
+          await db.query(
+            "select id,file_size_limit,public from storage.buckets where id<>'notes-pdfs' order by id",
+          )
+        ).rows,
+        imageBuckets,
+      );
+      assert.equal(
+        (await db.query("select pdf_upload_limit_mb from site_settings"))
+          .rows[0].pdf_upload_limit_mb,
+        25,
+      );
+      // A second-record failure must roll back the setting change too.
+      await db.exec(
+        "create function storage.reject_bucket_update() returns trigger language plpgsql as $$ begin raise exception 'simulated bucket failure'; end $$; create trigger test_bucket_failure before update on storage.buckets for each row execute function storage.reject_bucket_update();",
+      );
+      await identity("authenticated", owner);
+      await rejected("select set_pdf_upload_limit(65)");
+      assert.equal(
+        (await db.query("select pdf_upload_limit_mb from site_settings"))
+          .rows[0].pdf_upload_limit_mb,
+        25,
+      );
+      await db.exec(
+        "reset role; drop trigger test_bucket_failure on storage.buckets; drop function storage.reject_bucket_update();",
+      );
+    },
+  );
   await db.close();
 });

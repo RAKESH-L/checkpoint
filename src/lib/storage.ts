@@ -1,3 +1,4 @@
+import { mbToBytes, resolvePdfUploadLimit } from "./upload-limits";
 export const buckets = {
   pdf: "notes-pdfs",
   cover: "note-covers",
@@ -5,7 +6,6 @@ export const buckets = {
 } as const;
 export type UploadKind = keyof typeof buckets;
 export const uploadLimits = {
-  pdf: 25 * 1024 * 1024,
   cover: 5 * 1024 * 1024,
   preview: 5 * 1024 * 1024,
 };
@@ -22,3 +22,12 @@ export function publicImage(
   return `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${buckets[kind]}/${path.split("/").map(encodeURIComponent).join("/")}`;
 }
 // Deliberately no public PDF URL or purchase/download implementation.
+
+export function getUploadLimitBytes(
+  kind: UploadKind,
+  configuredPdfLimitMb: unknown,
+) {
+  return kind === "pdf"
+    ? mbToBytes(resolvePdfUploadLimit(configuredPdfLimitMb))
+    : uploadLimits[kind];
+}

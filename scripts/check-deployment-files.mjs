@@ -7,6 +7,7 @@ for (const path of [
   "src/utils/supabase/client.ts",
   "src/app/page.tsx",
   "package.json",
+  "scripts/sync-pdf-assets.mjs",
 ]) {
   assert.ok(existsSync(path), `Required file is missing: ${path}`);
   assert.equal(

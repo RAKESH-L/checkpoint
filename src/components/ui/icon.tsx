@@ -1,5 +1,6 @@
 import type { SVGProps } from "react";
 const paths = {
+  lock: "M7 10V7a5 5 0 0 1 10 0v3M5 10h14v11H5V10Zm7 4v3",
   arrow: "M5 12h14m-6-6 6 6-6 6",
   book: "M4 4h6a3 3 0 0 1 3 3v14a4 4 0 0 0-4-2H4V4Zm16 0h-4a3 3 0 0 0-3 3m0 14a4 4 0 0 1 4-2h3V4Z",
   code: "m8 7-5 5 5 5m8-10 5 5-5 5m-5 3 2-16",

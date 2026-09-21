@@ -1,15 +1,16 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
+import { getPdfUploadSettings } from "@/lib/upload-settings";
 import { getAdminNote } from "@/lib/admin";
 import { validateNoteForm } from "@/lib/validation";
 import {
   buckets,
   allowedMimeTypes,
-  uploadLimits,
+  getUploadLimitBytes,
   type UploadKind,
 } from "@/lib/storage";
-import type { ActionState } from "@/types/marketplace";
+import type { ActionState, Preview } from "@/types/marketplace";
 function refresh() {
   revalidatePath("/", "layout");
 }
@@ -30,32 +31,68 @@ export async function saveNote(form: FormData): Promise<ActionState> {
     return { error: "This note no longer exists.", safeToCleanup: true };
   const pdf_path = String(form.get("pdf_path") || "") || null,
     cover_path = String(form.get("cover_path") || "") || null;
-  let previews: string[];
+  const cover_source = cover_path
+    ? String(form.get("cover_source") || "")
+    : null;
+  if (cover_path && !["uploaded", "generated"].includes(cover_source!))
+    return { error: "Choose a valid cover source.", safeToCleanup: true };
+  let previews: Pick<
+    Preview,
+    "storage_path" | "page_number" | "preview_type"
+  >[];
   try {
     const parsed: unknown = JSON.parse(String(form.get("previews") || "[]"));
     if (
       !Array.isArray(parsed) ||
-      parsed.length > 12 ||
-      parsed.some((p) => typeof p !== "string")
+      parsed.length !==
+        values.public_preview_page_count + values.locked_preview_page_count ||
+      parsed.length > 100
     )
       throw new Error();
-    previews = parsed as string[];
-    if (new Set(previews).size !== previews.length) throw new Error();
+    previews = parsed;
+    if (
+      previews.some(
+        (p, i) =>
+          !p ||
+          typeof p.storage_path !== "string" ||
+          p.page_number !== i + 1 ||
+          p.preview_type !==
+            (i < values.public_preview_page_count ? "public" : "locked") ||
+          (p.preview_type === "locked" &&
+            !p.storage_path.endsWith("-locked.webp")),
+      )
+    )
+      throw new Error();
+    if (new Set(previews.map((p) => p.storage_path)).size !== previews.length)
+      throw new Error();
   } catch {
     return {
-      error: "Choose up to 12 distinct preview images.",
+      error:
+        "Regenerate the customer previews to match the selected page counts.",
       safeToCleanup: true,
     };
   }
+  if (
+    cover_source === "generated" &&
+    values.public_preview_page_count === 0 &&
+    !cover_path?.endsWith("-locked.webp")
+  )
+    return {
+      error: "With no readable previews, regenerate an obscured cover.",
+      safeToCleanup: true,
+    };
   if (values.published && !pdf_path && !previous?.published)
     return {
       error: "Upload a private PDF before publishing this note.",
       safeToCleanup: true,
     };
+  const { limitMb } = await getPdfUploadSettings();
   const files: { kind: UploadKind; path: string }[] = [];
   if (pdf_path) files.push({ kind: "pdf", path: pdf_path });
   if (cover_path) files.push({ kind: "cover", path: cover_path });
-  previews.forEach((path) => files.push({ kind: "preview", path }));
+  previews.forEach((p) =>
+    files.push({ kind: "preview", path: p.storage_path }),
+  );
   for (const { kind, path } of files) {
     const existing =
       kind === "pdf"
@@ -66,9 +103,9 @@ export async function saveNote(form: FormData): Promise<ActionState> {
     if (existing) continue;
     if (
       !path.startsWith(user.id + "/") ||
-      !new RegExp("^" + user.id + "/[0-9a-f-]{36}\\.(pdf|jpg|png|webp)$").test(
-        path,
-      )
+      !new RegExp(
+        "^" + user.id + "/[0-9a-f-]{36}(-locked)?\\.(pdf|jpg|png|webp)$",
+      ).test(path)
     )
       return {
         error: "Invalid upload reference. Please upload the file again.",
@@ -83,7 +120,7 @@ export async function saveNote(form: FormData): Promise<ActionState> {
       !data.contentType ||
       typeof data.size !== "number" ||
       !allowedMimeTypes[kind].includes(data.contentType) ||
-      data.size > uploadLimits[kind] ||
+      data.size > getUploadLimitBytes(kind, limitMb) ||
       data.size === 0
     )
       return {
@@ -94,7 +131,7 @@ export async function saveNote(form: FormData): Promise<ActionState> {
   }
   const { data, error } = await supabase.rpc("save_marketplace_note", {
     p_id: id,
-    p_note: { ...values, pdf_path, cover_path },
+    p_note: { ...values, pdf_path, cover_path, cover_source },
     p_previews: previews,
   });
   if (error)
@@ -127,7 +164,10 @@ export async function saveNote(form: FormData): Promise<ActionState> {
       kind: "preview",
       paths:
         previous?.previews
-          .filter((p) => !previews.includes(p.storage_path))
+          .filter(
+            (p) =>
+              !previews.some((next) => next.storage_path === p.storage_path),
+          )
           .map((p) => p.storage_path) || [],
     },
   ];

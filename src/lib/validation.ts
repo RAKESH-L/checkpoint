@@ -5,7 +5,8 @@ export function validateNoteForm(form: FormData) {
     slug = text("slug"),
     short_description = text("short_description"),
     description = text("description");
-  const priceText = text("price"),
+  const original = text("original_price"),
+    discounted = text("discounted_price"),
     pagesText = text("page_count");
   const difficulty = text("difficulty"),
     experience_level = text("experience_level"),
@@ -20,9 +21,24 @@ export function validateNoteForm(form: FormData) {
     throw new Error(
       "Keep the summary under 300 characters and description under 20,000.",
     );
-  if (!/^\d+(\.\d{1,2})?$/.test(priceText) || Number(priceText) > 9999999999.99)
+  for (const price of [original, discounted]) {
+    if (
+      !/^\d+(\.\d{1,2})?$/.test(price) ||
+      Number(price) <= 0 ||
+      Number(price) > 9999999999.99
+    )
+      throw new Error("Enter positive prices with up to two decimal places.");
+  }
+  if (Number(discounted) > Number(original))
+    throw new Error("Discounted price cannot exceed original price.");
+  const publicCount = text("public_preview_page_count"),
+    lockedCount = text("locked_preview_page_count");
+  if (
+    ![publicCount, lockedCount].every((v) => /^\d+$/.test(v)) ||
+    Number(publicCount) + Number(lockedCount) > Math.min(100, Number(pagesText))
+  )
     throw new Error(
-      "Enter a non-negative price with up to two decimal places.",
+      "Preview counts must be whole numbers, fit within the PDF page count, and total at most 100.",
     );
   if (
     !/^\d+$/.test(pagesText) ||
@@ -52,7 +68,11 @@ export function validateNoteForm(form: FormData) {
     slug,
     short_description,
     description,
-    price: Number(priceText),
+    price: Number(discounted),
+    original_price: Number(original),
+    discounted_price: Number(discounted),
+    public_preview_page_count: Number(publicCount),
+    locked_preview_page_count: Number(lockedCount),
     page_count: Number(pagesText),
     difficulty,
     experience_level,

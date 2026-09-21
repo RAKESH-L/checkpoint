@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getNoteBySlug } from "@/lib/notes";
 import { brand } from "@/lib/brand";
-import { formatDate, formatPrice } from "@/lib/format";
+import { formatDate } from "@/lib/format";
 import { publicImage } from "@/lib/storage";
-import { NoteCover } from "@/components/notes/note-cover";
+import { NotePrice } from "@/components/notes/note-price";
+import { PreviewCarousel } from "@/components/notes/preview-carousel";
 import { PurchaseButton } from "@/components/notes/purchase-button";
 type Props = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -53,7 +53,7 @@ export default async function NotePage({ params }: Props) {
       </nav>
       <div className="grid items-start gap-10 lg:grid-cols-2">
         <div className="overflow-hidden rounded-3xl border border-slate-200">
-          <NoteCover path={note.cover_path} title={note.title} large />
+          <PreviewCarousel note={note} previews={previews} large />
         </div>
         <div>
           <div className="mb-5 flex flex-wrap gap-2">
@@ -86,7 +86,7 @@ export default async function NotePage({ params }: Props) {
             ))}
           </dl>
           <div className="rounded-2xl border border-indigo-200 bg-indigo-50/60 p-6">
-            <p className="text-3xl font-semibold">{formatPrice(note.price)}</p>
+            <NotePrice {...note} />
             <h2 className="mt-3 font-semibold text-indigo-900">
               Purchases Coming Soon
             </h2>
@@ -123,39 +123,6 @@ export default async function NotePage({ params }: Props) {
           )}
         </section>
       </div>
-      <section className="mt-12">
-        <h2 className="text-2xl font-semibold tracking-tight">A look inside</h2>
-        <p className="mt-2 text-sm text-slate-500">
-          Sample pages only. Full PDFs remain private.
-        </p>
-        {previews.length ? (
-          <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {previews.map((preview, i) => (
-              <figure
-                key={preview.id}
-                className="overflow-hidden rounded-2xl border border-slate-200 bg-white p-3"
-              >
-                <div className="relative aspect-[3/4]">
-                  <Image
-                    src={publicImage(preview.storage_path, "preview")!}
-                    alt={`Sample page ${i + 1} of ${note.title}`}
-                    fill
-                    sizes="(max-width: 640px) 100vw, 33vw"
-                    className="object-contain"
-                  />
-                </div>
-                <figcaption className="p-3 text-center text-xs text-slate-500">
-                  Sample page {i + 1}
-                </figcaption>
-              </figure>
-            ))}
-          </div>
-        ) : (
-          <div className="mt-5 rounded-2xl border border-dashed border-slate-300 p-8 text-sm text-slate-500">
-            Sample pages for these notes are coming soon.
-          </div>
-        )}
-      </section>
     </div>
   );
 }

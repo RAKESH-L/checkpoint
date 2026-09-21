@@ -1,3 +1,4 @@
+import { getPdfUploadSettings } from "@/lib/upload-settings";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
 import { getAdminNote } from "@/lib/admin";
@@ -12,6 +13,7 @@ export default async function EditNote({
   searchParams: Promise<{ saved?: string }>;
 }) {
   const { user } = await requireAdmin();
+  const { limitMb } = await getPdfUploadSettings();
   const { id } = await params;
   const [note, { categories, unavailable }, { saved }] = await Promise.all([
     getAdminNote(id),
@@ -38,7 +40,7 @@ export default async function EditNote({
       )}
       {saved && (
         <Toast
-          key={note.updated_at}
+          key={`toast-${note.updated_at}`}
           message={
             saved === "cleanup"
               ? "Note saved. Check Storage for files that could not be removed."
@@ -47,7 +49,8 @@ export default async function EditNote({
         />
       )}
       <NoteForm
-        key={note.updated_at}
+        key={`form-${note.updated_at}-${limitMb}`}
+        pdfUploadLimitMb={limitMb}
         note={note}
         categories={categories}
         userId={user.id}

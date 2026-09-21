@@ -1,10 +1,21 @@
 "use client";
+import {
+  ABSOLUTE_MAX_PDF_UPLOAD_MB,
+  DEFAULT_PDF_UPLOAD_LIMIT_MB,
+  resolvePdfUploadLimit,
+} from "@/lib/upload-limits";
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { AdminNote, Category, ActionState } from "@/types/marketplace";
 import { difficulties, experienceLevels } from "@/types/marketplace";
-import { slugify } from "@/lib/format";
+import { GeneratedImage } from "./generated-image";
+import {
+  openPdf,
+  generatePdfImages,
+  type GeneratedPdf,
+} from "@/lib/pdf-previews";
+import { slugify, discountLabel } from "@/lib/format";
 import { uploadFile, validateUpload } from "@/lib/uploads";
 import { buckets, type UploadKind } from "@/lib/storage";
 import { createClient } from "@/utils/supabase/client";
@@ -14,19 +25,116 @@ export function NoteForm({
   note,
   categories,
   userId,
+  pdfUploadLimitMb = DEFAULT_PDF_UPLOAD_LIMIT_MB,
 }: {
   note?: AdminNote;
   categories: Category[];
   userId: string;
+  pdfUploadLimitMb?: number;
 }) {
   const router = useRouter();
+  const effectivePdfLimit = resolvePdfUploadLimit(pdfUploadLimitMb);
   const [slug, setSlug] = useState(note?.slug || "");
   const [customSlug, setCustomSlug] = useState(Boolean(note));
   const [busy, setBusy] = useState(false);
   const [published, setPublished] = useState(note?.published ?? false);
   const [status, setStatus] = useState("");
   const [result, setResult] = useState<ActionState>({});
-  const [keptPreviews, setKeptPreviews] = useState(note?.previews || []);
+  const [pdfFile, setPdfFile] = useState<File | null>(null);
+  const [coverFile, setCoverFile] = useState<File | null>(null);
+  const [removeCover, setRemoveCover] = useState(false);
+  const [pageCount, setPageCount] = useState(note?.page_count ?? 0);
+  const [publicCount, setPublicCount] = useState(
+    note?.public_preview_page_count ?? 2,
+  );
+  const [lockedCount, setLockedCount] = useState(
+    note?.locked_preview_page_count ?? 2,
+  );
+  const [original, setOriginal] = useState(
+    note?.original_price ?? note?.price ?? 15,
+  );
+  const [discounted, setDiscounted] = useState(
+    note?.discounted_price ?? note?.price ?? 15,
+  );
+  const [prepared, setPrepared] = useState<GeneratedPdf | null>(null);
+  const [preparing, setPreparing] = useState(false);
+  const needsImages = Boolean(
+    pdfFile ||
+    removeCover ||
+    publicCount !== (note?.public_preview_page_count ?? 0) ||
+    lockedCount !== (note?.locked_preview_page_count ?? 0) ||
+    (!note?.cover_path && !coverFile && (note?.pdf_path || pdfFile)),
+  );
+  const customerImages = [
+    ...(coverFile ? [{ file: coverFile, label: "Custom cover" }] : []),
+    ...(!coverFile && prepared?.cover && !prepared.previews.length
+      ? [{ file: prepared.cover, label: "Generated cover" }]
+      : []),
+    ...(prepared?.previews ?? []).map((p) => ({
+      file: p.file,
+      label: `Page ${p.page_number} - ${p.preview_type === "locked" ? "Locked" : "Public"}`,
+    })),
+  ];
+  async function selectPdf(file: File | null) {
+    setPdfFile(file);
+    setPrepared(null);
+    setResult({});
+    if (!file) {
+      setPageCount(note?.page_count ?? 0);
+      return;
+    }
+    setPreparing(true);
+    try {
+      const doc = await openPdf(file, effectivePdfLimit);
+      setPageCount(doc.numPages);
+      await doc.loadingTask.destroy();
+    } catch (error) {
+      setPageCount(0);
+      setResult({
+        error: error instanceof Error ? error.message : "Cannot read this PDF.",
+      });
+    } finally {
+      setPreparing(false);
+    }
+  }
+  async function prepareImages() {
+    if (prepared) return prepared;
+    let file = pdfFile;
+    if (!file && note?.pdf_path) {
+      const { data, error } = await createClient()
+        .storage.from(buckets.pdf)
+        .download(note.pdf_path);
+      if (error || !data)
+        throw new Error(
+          "Could not read the private PDF. Sign in again or reselect the original PDF.",
+        );
+      file = new File([data], "existing.pdf", { type: "application/pdf" });
+    }
+    if (!file)
+      throw new Error("Choose a PDF to generate its cover and previews.");
+    const doc = await openPdf(
+      file,
+      pdfFile ? effectivePdfLimit : ABSOLUTE_MAX_PDF_UPLOAD_MB,
+    );
+    try {
+      setPageCount(doc.numPages);
+      const result = await generatePdfImages(
+        doc,
+        publicCount,
+        lockedCount,
+        !coverFile &&
+          (!note?.cover_path ||
+            removeCover ||
+            note.cover_source === "generated"),
+        setStatus,
+      );
+      setPrepared(result);
+      return result;
+    } finally {
+      await doc.loadingTask.destroy();
+    }
+  }
+
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setBusy(true);
@@ -37,33 +145,57 @@ export function NoteForm({
     let saveStarted = false;
     try {
       validateNoteForm(form);
-      const pdf = form.get("pdf"),
-        cover = form.get("cover");
-      const previewFiles = form
-        .getAll("preview_files")
-        .filter((f): f is File => f instanceof File && f.size > 0);
-      if (previewFiles.length + keptPreviews.length > 12)
-        throw new Error("Use no more than 12 preview images.");
-      const candidates: { file: File; kind: UploadKind }[] = [];
-      if (pdf instanceof File && pdf.size)
-        candidates.push({ file: pdf, kind: "pdf" });
-      if (cover instanceof File && cover.size)
-        candidates.push({ file: cover, kind: "cover" });
-      previewFiles.forEach((file) =>
-        candidates.push({ file, kind: "preview" }),
-      );
-      for (const c of candidates) await validateUpload(c.file, c.kind);
+      if (coverFile) await validateUpload(coverFile, "cover");
+      const generated = needsImages ? await prepareImages() : null;
+      if (generated) {
+        form.set("page_count", String(generated.pageCount));
+        validateNoteForm(form);
+      }
       let pdfPath = note?.pdf_path || "",
         coverPath = note?.cover_path || "";
-      const previews = keptPreviews.map((p) => p.storage_path);
-      for (const [index, c] of candidates.entries()) {
-        setStatus(`Uploading file ${index + 1} of ${candidates.length}…`);
-        const path = await uploadFile(c.file, c.kind, userId);
-        uploaded.push({ kind: c.kind, path });
-        if (c.kind === "pdf") pdfPath = path;
-        else if (c.kind === "cover") coverPath = path;
-        else previews.push(path);
+      let coverSource = note?.cover_source || (coverPath ? "uploaded" : null);
+      const previews: {
+        storage_path: string;
+        page_number: number;
+        preview_type: "public" | "locked";
+      }[] = generated
+        ? []
+        : (note?.previews ?? []).map((p) => ({
+            storage_path: p.storage_path,
+            page_number: p.page_number,
+            preview_type: p.preview_type,
+          }));
+      async function upload(file: File, kind: UploadKind, locked = false) {
+        setStatus(`Uploading ${file.name}...`);
+        const path = await uploadFile(
+          file,
+          kind,
+          userId,
+          locked,
+          effectivePdfLimit,
+        );
+        uploaded.push({ kind, path });
+        return path;
       }
+      if (pdfFile) pdfPath = await upload(pdfFile, "pdf");
+      if (coverFile) {
+        coverPath = await upload(coverFile, "cover");
+        coverSource = "uploaded";
+      } else if (generated?.cover) {
+        coverPath = await upload(generated.cover, "cover", publicCount === 0);
+        coverSource = "generated";
+      }
+      for (const p of generated?.previews ?? [])
+        previews.push({
+          storage_path: await upload(
+            p.file,
+            "preview",
+            p.preview_type === "locked",
+          ),
+          page_number: p.page_number,
+          preview_type: p.preview_type,
+        });
+      form.set("cover_source", coverSource || "");
       form.delete("pdf");
       form.delete("cover");
       form.delete("preview_files");
@@ -112,7 +244,7 @@ export function NoteForm({
   return (
     <form onSubmit={submit} className="space-y-7" aria-busy={busy}>
       <input type="hidden" name="id" value={note?.id || ""} />
-      <fieldset disabled={busy} className="panel space-y-5">
+      <fieldset disabled={busy || preparing} className="panel space-y-5">
         <legend className="sr-only">Note content</legend>
         <h2 className="text-lg font-semibold">The story behind the notes</h2>
         <label className="field-label">
@@ -185,33 +317,55 @@ export function NoteForm({
             </select>
           </label>
           <label className="field-label">
-            Price (INR)
+            Original Price (INR)
             <input
-              name="price"
+              name="original_price"
               type="number"
-              min="0"
+              min="0.01"
               max="9999999999.99"
               step="0.01"
               required
               className="field mt-2"
-              defaultValue={note?.price ?? 15}
+              value={original}
+              onChange={(e) => setOriginal(Number(e.target.value))}
             />
-            <span className="mt-2 block text-xs font-normal text-slate-500">
-              ₹10–₹20 is a useful starting range; any valid price is supported.
-            </span>
+          </label>
+          <label className="field-label">
+            Discounted Price (INR)
+            <input
+              name="discounted_price"
+              type="number"
+              min="0.01"
+              max={original}
+              step="0.01"
+              required
+              className="field mt-2"
+              value={discounted}
+              onChange={(e) => setDiscounted(Number(e.target.value))}
+            />
+            {original > discounted && discounted > 0 && (
+              <span className="mt-2 block text-xs text-emerald-700">
+                You are offering {discountLabel(original, discounted)}
+                discount
+              </span>
+            )}
           </label>
           <label className="field-label">
             Page count
             <input
               name="page_count"
               type="number"
-              min="1"
-              max="100000"
-              step="1"
+              readOnly
               required
-              className="field mt-2"
-              defaultValue={note?.page_count || ""}
+              min="1"
+              className="field mt-2 bg-slate-50"
+              value={pageCount || ""}
             />
+            <span className="mt-2 block text-xs text-slate-500">
+              {pageCount
+                ? `${pageCount} pages detected`
+                : "Choose a PDF to detect its page count."}
+            </span>
           </label>
           <label className="field-label">
             Difficulty
@@ -251,7 +405,7 @@ export function NoteForm({
           </span>
         </label>
       </fieldset>
-      <fieldset disabled={busy} className="panel space-y-5">
+      <fieldset disabled={busy || preparing} className="panel space-y-5">
         <legend className="sr-only">Files and images</legend>
         <h2 className="text-lg font-semibold">Files & first impressions</h2>
         <label className="field-label">
@@ -260,10 +414,11 @@ export function NoteForm({
             name="pdf"
             type="file"
             accept="application/pdf,.pdf"
+            onChange={(e) => void selectPdf(e.target.files?.[0] ?? null)}
             className="field mt-2"
           />
           <span className="mt-2 block text-xs font-normal text-slate-500">
-            PDF only · up to 25 MB.{" "}
+            PDF only · up to {effectivePdfLimit} MB.{" "}
             {note?.pdf_path
               ? "A private PDF is attached. Choose a file to replace it."
               : "Required before publishing a new note."}
@@ -273,56 +428,121 @@ export function NoteForm({
           Cover image
           <input
             name="cover"
+            onChange={(e) => {
+              setCoverFile(e.target.files?.[0] ?? null);
+              setPrepared(null);
+            }}
             type="file"
             accept="image/jpeg,image/png,image/webp"
             className="field mt-2"
           />
           <span className="mt-2 block text-xs font-normal text-slate-500">
-            JPG, PNG, WebP · up to 5 MB.{" "}
-            {note?.cover_path
-              ? "A cover is attached. Choose a file to replace it."
-              : ""}
+            Optional. If no cover image is uploaded, the first page of the PDF
+            will automatically be used as the note cover. With zero public
+            pages, that cover is obscured. JPG, PNG or WebP, up to 5 MB.
           </span>
         </label>
-        <label className="field-label">
-          Preview / sample images
-          <input
-            name="preview_files"
-            type="file"
-            multiple
-            accept="image/jpeg,image/png,image/webp"
-            className="field mt-2"
-          />
-          <span className="mt-2 block text-xs font-normal text-slate-500">
-            Up to 12 total, 5 MB each. Upload only pages you want to make
-            public. Covers and samples remain public even for draft notes.
-          </span>
-        </label>
-        {keptPreviews.length > 0 && (
-          <ul className="space-y-2">
-            {keptPreviews.map((p, i) => (
-              <li
-                key={p.id}
-                className="flex items-center justify-between rounded-xl bg-slate-50 px-4 py-2 text-sm"
-              >
-                <span>Existing sample {i + 1}</span>
-                <button
-                  type="button"
-                  className="min-h-11 px-2 text-red-700"
-                  onClick={() =>
-                    setKeptPreviews(
-                      keptPreviews.filter((item) => item.id !== p.id),
-                    )
-                  }
+        {note?.cover_path && (
+          <label className="flex min-h-11 items-center gap-3 text-sm">
+            <input
+              type="checkbox"
+              checked={removeCover}
+              onChange={(e) => {
+                setRemoveCover(e.target.checked);
+                setPrepared(null);
+              }}
+            />
+            Replace existing cover with PDF page 1 (a new custom upload takes
+            priority)
+          </label>
+        )}
+        <div className="grid gap-5 sm:grid-cols-2">
+          <label className="field-label">
+            Public Preview Pages
+            <input
+              className="field mt-2"
+              name="public_preview_page_count"
+              type="number"
+              min="0"
+              max={Math.min(pageCount, 100)}
+              step="1"
+              required
+              value={publicCount}
+              onChange={(e) => {
+                setPublicCount(Number(e.target.value));
+                setPrepared(null);
+              }}
+            />
+          </label>
+          <label className="field-label">
+            Locked Preview Pages
+            <input
+              className="field mt-2"
+              name="locked_preview_page_count"
+              type="number"
+              min="0"
+              max={Math.min(pageCount, 100)}
+              step="1"
+              required
+              value={lockedCount}
+              onChange={(e) => {
+                setLockedCount(Number(e.target.value));
+                setPrepared(null);
+              }}
+            />
+          </label>
+        </div>
+        <p className="text-xs leading-6 text-slate-500">
+          2 public + 2 locked means users can read pages 1-2 and see obscured
+          versions of pages 3-4. At most 100 preview pages per note. Only
+          selected pages are processed. Cover and preview images are public,
+          including for drafts; the original PDF stays private.
+        </p>
+        <button
+          type="button"
+          className="btn-secondary"
+          onClick={async () => {
+            setPreparing(true);
+            setResult({});
+            try {
+              await prepareImages();
+            } catch (error) {
+              setResult({
+                error:
+                  error instanceof Error
+                    ? error.message
+                    : "Could not prepare previews.",
+              });
+            } finally {
+              setPreparing(false);
+              setStatus("");
+            }
+          }}
+        >
+          Prepare customer preview
+        </button>
+        {customerImages.length > 0 && (
+          <section aria-label="Customer preview">
+            <h3 className="mb-3 font-semibold">Customer Preview</h3>
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+              {customerImages.map((image) => (
+                <figure
+                  key={image.label}
+                  className="rounded-xl border border-slate-200 p-2"
                 >
-                  Remove
-                </button>
-              </li>
-            ))}
-          </ul>
+                  <div className="relative aspect-[3/4]">
+                    <GeneratedImage file={image.file} label={image.label} />
+                  </div>
+                  <figcaption className="mt-2 text-xs">
+                    {image.label}
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+          </section>
         )}
       </fieldset>
-      <fieldset disabled={busy} className="panel">
+      <fieldset disabled={busy || preparing} className="panel">
         <legend className="sr-only">Publication options</legend>
         <h2 className="mb-4 text-lg font-semibold">Ready for the shelf?</h2>
         <div className="flex flex-wrap gap-6">
@@ -373,7 +593,10 @@ export function NoteForm({
         </p>
       )}
       <div className="flex flex-wrap gap-3">
-        <button disabled={busy || !categories.length} className="btn-primary">
+        <button
+          disabled={busy || preparing || !categories.length}
+          className="btn-primary"
+        >
           {busy ? "Saving…" : published ? "Publish Note" : "Save Draft"}
         </button>
         <Link href="/admin/notes" className="btn-secondary">

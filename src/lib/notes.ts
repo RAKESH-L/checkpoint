@@ -1,15 +1,29 @@
 import "server-only";
 import { cache } from "react";
 import { createClient } from "@/utils/supabase/server";
-import type { Category, Note, Preview } from "@/types/marketplace";
+import type { Category, Note } from "@/types/marketplace";
 import {
   getLegacyNote,
   getLegacyNotes,
   isLegacySchemaError,
 } from "@/lib/legacy-notes";
 
-const publicFields =
-  "id,title,slug,short_description,description,price,page_count,category_id,difficulty,experience_level,topics,cover_path,featured,popular,published,created_at,updated_at,category:categories(id,name,slug,description)";
+const publicFields: string =
+  "id,title,slug,short_description,description,price,original_price,discounted_price,public_preview_page_count,locked_preview_page_count,cover_source,page_count,category_id,difficulty,experience_level,topics,cover_path,featured,popular,published,created_at,updated_at,category:categories(id,name,slug,description),previews:note_previews(id,storage_path,position,page_number,preview_type)";
+const previousFields: string =
+  "id,title,slug,short_description,description,price,page_count,category_id,difficulty,experience_level,topics,cover_path,featured,popular,published,created_at,updated_at,category:categories(id,name,slug,description),previews:note_previews(id,storage_path,position)";
+function normalizeNote(note: Note): Note {
+  return {
+    ...note,
+    original_price: note.original_price ?? note.price,
+    discounted_price: note.discounted_price ?? note.price,
+    previews: note.previews?.map((p) => ({
+      ...p,
+      page_number: p.page_number ?? p.position + 1,
+      preview_type: p.preview_type ?? "public",
+    })),
+  };
+}
 export type NoteFilters = {
   q?: string;
   category?: string;
@@ -26,12 +40,13 @@ export const PAGE_SIZE = 12;
 export async function getPublishedNotes(
   filters: NoteFilters = {},
   limit = PAGE_SIZE,
-) {
+  extended = true,
+): Promise<{ notes: Note[]; count: number; unavailable: boolean }> {
   const supabase = await createClient();
   try {
     let query = supabase
       .from("notes")
-      .select(publicFields, { count: "exact" })
+      .select(extended ? publicFields : previousFields, { count: "exact" })
       .eq("published", true);
     if (filters.category) query = query.eq("category_id", filters.category);
     if (filters.difficulty) query = query.eq("difficulty", filters.difficulty);
@@ -81,11 +96,13 @@ export async function getPublishedNotes(
     );
     if (error) {
       if (isLegacySchemaError(error))
-        return await getLegacyNotes(filters, limit);
+        return extended
+          ? await getPublishedNotes(filters, limit, false)
+          : await getLegacyNotes(filters, limit);
       throw error;
     }
     return {
-      notes: (data ?? []) as unknown as Note[],
+      notes: ((data ?? []) as unknown as Note[]).map(normalizeNote),
       count: count ?? 0,
       unavailable: false,
     };
@@ -102,46 +119,70 @@ export const getCategories = cache(async () => {
   try {
     const { data, error } = await supabase
       .from("categories")
-      .select("id,name,slug,description,notes(count)")
-      .eq("notes.published", true)
+      .select("id,name,slug,description,created_at")
       .order("name");
     if (error) throw error;
+    // notes(count) requires table-wide SELECT in PostgREST. Count an explicitly
+    // permitted column instead; never broaden access to private PDF metadata.
+    // Exact HEAD counts also avoid truncating totals at PostgREST's row limit.
+    const categories = await Promise.all(
+      (data ?? []).map(async (category) => {
+        const { count, error: countError } = await supabase
+          .from("notes")
+          .select("id", { count: "exact", head: true })
+          .eq("category_id", category.id)
+          .eq("published", true);
+        if (countError) throw countError;
+        return { ...category, note_count: count ?? 0 };
+      }),
+    );
     return {
-      categories: (data ?? []).map((c) => ({
-        id: c.id,
-        name: c.name,
-        slug: c.slug,
-        description: c.description,
-        note_count: c.notes?.[0]?.count ?? 0,
-      })) as Category[],
+      categories: categories as Category[],
       unavailable: false,
     };
-  } catch {
+  } catch (error) {
+    if (
+      process.env.NODE_ENV === "development" &&
+      error &&
+      typeof error === "object"
+    ) {
+      const failure = error as {
+        code?: string;
+        message?: string;
+        details?: string;
+        hint?: string;
+      };
+      console.error("getCategories failed", {
+        code: failure.code,
+        message: failure.message,
+        details: failure.details,
+        hint: failure.hint,
+      });
+    }
     return { categories: [] as Category[], unavailable: true };
   }
 });
 export const getNoteBySlug = cache(async (slug: string) => {
   const supabase = await createClient();
-  const { data, error } = await supabase
+  let result = await supabase
     .from("notes")
     .select(publicFields)
     .eq("slug", slug)
     .eq("published", true)
     .maybeSingle();
-  if (error) {
-    if (isLegacySchemaError(error)) return getLegacyNote(slug);
+  if (result.error && isLegacySchemaError(result.error)) {
+    result = await supabase
+      .from("notes")
+      .select(previousFields)
+      .eq("slug", slug)
+      .eq("published", true)
+      .maybeSingle();
+  }
+  if (result.error) {
+    if (isLegacySchemaError(result.error)) return getLegacyNote(slug);
     throw new Error("Notes are temporarily unavailable.");
   }
-  if (!data) return null;
-  const { data: previews, error: previewError } = await supabase
-    .from("note_previews")
-    .select("id,storage_path,position")
-    .eq("note_slug", slug)
-    .order("position");
-  if (previewError)
-    throw new Error("Sample pages are temporarily unavailable.");
-  return {
-    note: data as unknown as Note,
-    previews: (previews ?? []) as Preview[],
-  };
+  if (!result.data) return null;
+  const note = normalizeNote(result.data as unknown as Note);
+  return { note, previews: note.previews ?? [] };
 });

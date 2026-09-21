@@ -1,15 +1,20 @@
+import { DEFAULT_PDF_UPLOAD_LIMIT_MB, validatePdfSize } from "./upload-limits";
 import { createClient } from "@/utils/supabase/client";
 import {
   buckets,
-  uploadLimits,
+  getUploadLimitBytes,
   allowedMimeTypes,
   type UploadKind,
 } from "@/lib/storage";
-export async function validateUpload(file: File, kind: UploadKind) {
-  if (!file.size || file.size > uploadLimits[kind])
-    throw new Error(
-      `${file.name}: maximum ${uploadLimits[kind] / 1024 / 1024} MB.`,
-    );
+export async function validateUpload(
+  file: File,
+  kind: UploadKind,
+  pdfLimitMb = DEFAULT_PDF_UPLOAD_LIMIT_MB,
+) {
+  if (kind === "pdf") validatePdfSize(file.size, pdfLimitMb);
+  const maxBytes = getUploadLimitBytes(kind, pdfLimitMb);
+  if (!file.size || file.size > maxBytes)
+    throw new Error(`${file.name}: maximum ${maxBytes / 1024 / 1024} MB.`);
   if (!allowedMimeTypes[kind].includes(file.type))
     throw new Error(`${file.name}: unsupported file type.`);
   const bytes = new Uint8Array(await file.slice(0, 12).arrayBuffer());
@@ -33,8 +38,14 @@ export async function validateUpload(file: File, kind: UploadKind) {
       `${file.name}: file contents do not match the selected format.`,
     );
 }
-export async function uploadFile(file: File, kind: UploadKind, userId: string) {
-  await validateUpload(file, kind);
+export async function uploadFile(
+  file: File,
+  kind: UploadKind,
+  userId: string,
+  locked = false,
+  pdfLimitMb = DEFAULT_PDF_UPLOAD_LIMIT_MB,
+) {
+  await validateUpload(file, kind, pdfLimitMb);
   const extension =
     kind === "pdf"
       ? "pdf"
@@ -43,7 +54,7 @@ export async function uploadFile(file: File, kind: UploadKind, userId: string) {
         : file.type === "image/png"
           ? "png"
           : "webp";
-  const path = `${userId}/${crypto.randomUUID()}.${extension}`;
+  const path = `${userId}/${crypto.randomUUID()}${locked ? "-locked" : ""}.${extension}`;
   const { error } = await createClient()
     .storage.from(buckets[kind])
     .upload(path, file, { contentType: file.type, upsert: false });

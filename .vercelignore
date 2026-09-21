@@ -9,7 +9,10 @@ coverage
 tests
 docs
 supabase/migrations
-scripts
+scripts/*
+!scripts/sync-pdf-assets.mjs
 *.tsbuildinfo
 AGENTS.md
 CLAUDE.md
+
+public/pdfjs

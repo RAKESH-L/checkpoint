@@ -40,7 +40,7 @@ test("public navigation, published note, purchase dialog and private admin", asy
   const firstNote = page.getByRole("article").first();
   await expect(firstNote.getByRole("heading")).toBeVisible();
   const noteTitle = await firstNote.getByRole("heading").innerText();
-  const notePrice = await firstNote.getByText(/^₹[\d,.]+$/).innerText();
+  const notePrice = await firstNote.locator("[data-current-price]").innerText();
   await firstNote.getByRole("link", { name: "View Details" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(noteTitle);
   await expect(page.getByText(notePrice, { exact: true })).toBeVisible();

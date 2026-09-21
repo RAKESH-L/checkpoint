@@ -4,9 +4,10 @@ import Image from "next/image";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { Note, ActionState } from "@/types/marketplace";
-import { formatPrice, formatDate } from "@/lib/format";
+import { formatDate } from "@/lib/format";
 import { publicImage } from "@/lib/storage";
 import { deleteNote, setPublished } from "@/app/admin/notes/actions";
+import { NotePrice } from "@/components/notes/note-price";
 import { Modal } from "@/components/ui/modal";
 import { Icon } from "@/components/ui/icon";
 export function NoteTable({ notes }: { notes: Note[] }) {
@@ -100,7 +101,9 @@ export function NoteTable({ notes }: { notes: Note[] }) {
                   <td className="px-4 py-4 text-slate-500">
                     {note.category?.name || "Uncategorized"}
                   </td>
-                  <td className="px-4 py-4">{formatPrice(note.price)}</td>
+                  <td className="px-4 py-4">
+                    <NotePrice {...note} />
+                  </td>
                   <td className="px-4 py-4">
                     <span
                       className={`badge ${note.published ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}

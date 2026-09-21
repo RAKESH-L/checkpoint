@@ -1,10 +1,17 @@
 import { requireAdmin } from "@/lib/auth";
+import { getPdfUploadSettings } from "@/lib/upload-settings";
+import { UploadSettingsForm } from "@/components/admin/upload-settings-form";
 import { brand } from "@/lib/brand";
 export default async function Settings() {
   const { user } = await requireAdmin();
+  const settings = await getPdfUploadSettings();
   return (
     <>
       <h1 className="text-3xl font-semibold">Workspace settings</h1>
+      <UploadSettingsForm
+        limitMb={settings.limitMb}
+        available={settings.available}
+      />
       <dl className="panel mt-8 space-y-6">
         <div>
           <dt className="text-sm text-slate-500">Signed-in owner</dt>

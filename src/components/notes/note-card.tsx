@@ -1,19 +1,13 @@
 import Link from "next/link";
 import type { Note } from "@/types/marketplace";
-import { formatPrice } from "@/lib/format";
-import { NoteCover } from "./note-cover";
+import { NotePrice } from "./note-price";
+import { PreviewCarousel } from "./preview-carousel";
 import { PurchaseButton } from "./purchase-button";
 import { Icon } from "@/components/ui/icon";
 export function NoteCard({ note }: { note: Note }) {
   return (
     <article className="note-card group overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-      <Link
-        href={`/notes/${note.slug}`}
-        aria-label={`View ${note.title}`}
-        className="block"
-      >
-        <NoteCover path={note.cover_path} title={note.title} />
-      </Link>
+      <PreviewCarousel note={note} />
       <div className="p-6">
         <div className="mb-3 flex flex-wrap gap-2">
           <span className="badge">
@@ -46,10 +40,8 @@ export function NoteCard({ note }: { note: Note }) {
           </span>
           <span>{note.difficulty}</span>
         </div>
-        <div className="mt-5 flex items-center justify-between gap-4 border-t border-slate-100 pt-5">
-          <span className="text-2xl font-semibold tracking-tight">
-            {formatPrice(note.price)}
-          </span>
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-slate-100 pt-5">
+          <NotePrice {...note} />
           <Link
             href={`/notes/${note.slug}`}
             className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-indigo-600"

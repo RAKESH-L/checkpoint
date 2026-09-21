@@ -17,3 +17,18 @@ export const formatDate = (value: string) =>
     year: "numeric",
     timeZone: "Asia/Kolkata",
   }).format(new Date(value));
+
+export function discountLabel(
+  original: number,
+  current: number,
+): string | null {
+  if (
+    !Number.isFinite(original) ||
+    !Number.isFinite(current) ||
+    original <= current ||
+    current <= 0
+  )
+    return null;
+  const rounded = Math.round(((original - current) / original) * 100);
+  return rounded === 0 ? "<1%" : rounded === 100 ? ">99%" : `${rounded}%`;
+}

@@ -12,6 +12,12 @@ export type Note = {
   short_description: string;
   description: string | null;
   price: number;
+  original_price?: number;
+  discounted_price?: number;
+  public_preview_page_count?: number;
+  locked_preview_page_count?: number;
+  cover_source?: "uploaded" | "generated" | null;
+  previews?: Preview[];
   page_count: number | null;
   category_id: string | null;
   difficulty: string;
@@ -25,7 +31,13 @@ export type Note = {
   updated_at: string;
   category: Category | null;
 };
-export type Preview = { id: string; storage_path: string; position: number };
+export type Preview = {
+  id: string;
+  storage_path: string;
+  position: number;
+  page_number: number;
+  preview_type: "public" | "locked";
+};
 export type AdminNote = Note & { pdf_path: string | null; previews: Preview[] };
 export type ActionState = {
   error?: string;

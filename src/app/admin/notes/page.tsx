@@ -18,7 +18,7 @@ export default async function ManageNotes({
   const { data, error, count } = await supabase
     .from("notes")
     .select(
-      "id,title,slug,price,published,featured,popular,created_at,cover_path,category:categories(id,name)",
+      "id,title,slug,price,original_price,discounted_price,published,featured,popular,created_at,cover_path,category:categories(id,name)",
       { count: "exact" },
     )
     .order("created_at", { ascending: false })
