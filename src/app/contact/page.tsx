@@ -1,43 +1,47 @@
 import { brand } from "@/lib/brand";
+import { ContactForm } from "@/components/contact/contact-form";
 export const metadata = {
   title: "Contact",
+  description:
+    "Contact Checkpoint for note questions, technical help, account support, and future payment or access issues.",
   alternates: { canonical: "/contact" },
 };
 export default function Contact() {
   return (
     <div className="site-container section-space">
-      <div className="max-w-2xl">
-        <p className="eyebrow">Let’s stay in touch</p>
-        <h1 className="mt-4 text-4xl font-semibold tracking-tight">
-          A question about the notes?
-        </h1>
-        <p className="mt-5 leading-8 text-slate-600">
-          Questions, corrections, and suggestions help make this collection more
-          useful.
-        </p>
-        <div className="panel mt-8">
-          {brand.contactEmail ? (
-            <>
-              <h2 className="text-lg font-semibold">Email the creator</h2>
-              <a
-                className="mt-4 inline-block break-all text-indigo-600 underline"
-                href={`mailto:${brand.contactEmail}`}
-              >
-                {brand.contactEmail}
-              </a>
-            </>
-          ) : (
-            <>
-              <h2 className="text-lg font-semibold">
-                Our contact channel is coming soon.
-              </h2>
-              <p className="mt-3 text-sm leading-7 text-slate-500">
-                We’ll share a direct way to reach the creator here before online
-                purchases launch.
-              </p>
-            </>
-          )}
+      <div className="grid items-start gap-12 lg:grid-cols-[0.85fr_1.15fr]">
+        <div>
+          <p className="eyebrow">A little help, a clearer next step</p>
+          <h1 className="mt-4 text-4xl font-semibold tracking-tight sm:text-5xl">
+            Contact Us
+          </h1>
+          <p className="mt-6 text-lg leading-8 text-slate-600">
+            A question about a topic, a correction in the notes, or something
+            that is not working? Let us know.
+          </p>
+          <div className="mt-8 rounded-2xl border border-indigo-100 bg-indigo-50/60 p-6">
+            <h2 className="font-semibold">Support email</h2>
+            <a
+              href={`mailto:${brand.contactEmail}`}
+              className="mt-3 inline-block break-all text-indigo-700 underline underline-offset-4"
+            >
+              {brand.contactEmail}
+            </a>
+            <p className="mt-4 text-sm leading-7 text-slate-600">
+              Independently operated in India. Your message goes to the
+              Checkpoint owner.
+            </p>
+          </div>
+          <p className="mt-6 text-sm leading-7 text-slate-600">
+            For payment, refund or access-related requests, please include your
+            registered email address and order/payment reference if available.
+          </p>
+          <p className="mt-4 text-sm leading-7 text-slate-500">
+            Payments and paid downloads remain Coming Soon. Please do not send
+            payment to any account claiming to activate an order.
+          </p>
         </div>
+        <ContactForm />
       </div>
     </div>
   );

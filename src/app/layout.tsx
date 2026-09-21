@@ -11,6 +11,7 @@ const geistMono = Geist_Mono({
 });
 export const metadata: Metadata = {
   metadataBase: new URL(brand.siteUrl),
+  applicationName: brand.name,
   title: {
     default: `${brand.name} | Handwritten Interview Notes`,
     template: `%s | ${brand.name}`,
@@ -21,6 +22,14 @@ export const metadata: Metadata = {
     siteName: brand.name,
     title: brand.tagline,
     description: brand.description,
+    images: [
+      {
+        url: "/brand/checkpoint-brand-poster.png",
+        width: 1254,
+        height: 1254,
+        alt: "Checkpoint — interview notes for a brighter tomorrow",
+      },
+    ],
   },
 };
 export default function RootLayout({

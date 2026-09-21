@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { brand } from "@/lib/brand";
+import { BrandLogo } from "@/components/brand/brand-logo";
 import { Icon } from "@/components/ui/icon";
 const links = [
   ["/", "Home"],
@@ -24,11 +24,7 @@ export function Navbar() {
           onClick={() => setOpen(false)}
           className="flex items-center gap-2.5 text-xl font-bold tracking-tight"
         >
-          <span className="flex size-9 items-center justify-center rounded-xl bg-indigo-600 text-white">
-            <Icon name="check" />
-          </span>
-          {brand.name}
-          <span className="-ml-2 text-indigo-600">.</span>
+          <BrandLogo priority className="w-[168px] sm:w-[190px]" />
         </Link>
         <div className="hidden items-center gap-7 lg:flex">
           {links.map(([href, label]) => (

@@ -1,9 +1,15 @@
 import Link from "next/link";
+import { BrandLogo } from "@/components/brand/brand-logo";
 import { signOut } from "@/app/login/actions";
 export function AdminSidebar() {
   return (
     <aside className="rounded-2xl border border-slate-200 bg-white p-5">
-      <p className="eyebrow mb-5">Creator workspace</p>
+      <div className="mb-5 flex items-center gap-3">
+        <BrandLogo mark className="w-9" />
+        <p className="text-xs font-semibold text-slate-600">
+          Creator Workspace
+        </p>
+      </div>
       <nav
         aria-label="Admin navigation"
         className="grid gap-1 sm:grid-cols-2 lg:grid-cols-1"
