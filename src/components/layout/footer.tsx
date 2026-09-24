@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { BrandLogo } from "@/components/brand/brand-logo";
-import { policyLinks } from "@/lib/site-config";
+import { legalOwnershipStatement, policyLinks } from "@/lib/site-config";
 import { brand } from "@/lib/brand";
 export function Footer() {
   return (
@@ -14,6 +14,9 @@ export function Footer() {
             {brand.tagline}
             <br />
             Handwritten notes. A clearer next step.
+          </p>
+          <p className="mt-3 max-w-xs text-sm leading-6 text-slate-600">
+            {legalOwnershipStatement}
           </p>
           <a
             href={`mailto:${brand.contactEmail}`}

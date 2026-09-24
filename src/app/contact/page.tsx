@@ -1,4 +1,5 @@
 import { brand } from "@/lib/brand";
+import { legalOwnershipStatement } from "@/lib/site-config";
 import { ContactForm } from "@/components/contact/contact-form";
 export const metadata = {
   title: "Contact",
@@ -18,6 +19,9 @@ export default function Contact() {
           <p className="mt-6 text-lg leading-8 text-slate-600">
             A question about a topic, a correction in the notes, or something
             that is not working? Let us know.
+          </p>
+          <p className="mt-4 text-base leading-7 text-slate-600">
+            {legalOwnershipStatement}
           </p>
           <div className="mt-8 rounded-2xl border border-indigo-100 bg-indigo-50/60 p-6">
             <h2 className="font-semibold">Support email</h2>

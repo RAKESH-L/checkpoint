@@ -1,7 +1,11 @@
 import Link from "next/link";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { policies } from "@/lib/legal-content";
-import { siteConfig, policyLinks } from "@/lib/site-config";
+import {
+  siteConfig,
+  policyLinks,
+  legalOwnershipStatement,
+} from "@/lib/site-config";
 export function policyMetadata(slug: string) {
   const policy = policies[slug];
   return {
@@ -36,7 +40,10 @@ export function PolicyPage({ slug }: { slug: string }) {
         </aside>
         <article className="max-w-3xl">
           <p className="text-sm text-slate-500">
-            Last updated: {siteConfig.legalLastUpdated}
+            Last updated:{" "}
+            {slug === "terms" || slug === "privacy"
+              ? "24 September 2026"
+              : siteConfig.legalLastUpdated}
           </p>
           <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-5xl">
             {policy.title}
@@ -45,8 +52,10 @@ export function PolicyPage({ slug }: { slug: string }) {
             {policy.description}
           </p>
           <div className="mt-7 rounded-2xl border border-indigo-100 bg-indigo-50/60 p-5 text-sm leading-7 text-indigo-950">
-            Checkpoint is operated by an individual owner in India. Payments
-            remain <strong>Coming Soon</strong>; paid-order information
+            {slug === "terms" || slug === "privacy"
+              ? legalOwnershipStatement
+              : "Checkpoint is operated by an individual owner in India."}{" "}
+            Payments remain <strong>Coming Soon</strong>; paid-order information
             describes the planned service.
           </div>
           <div className="mt-10 divide-y divide-slate-200">

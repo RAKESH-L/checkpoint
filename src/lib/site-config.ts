@@ -1,5 +1,6 @@
 export const siteConfig = {
   brandName: "Checkpoint",
+  legalOwnerName: "Lokesh Rakesh",
   businessType: "Individual / Sole Owner",
   supportEmail:
     process.env.NEXT_PUBLIC_CONTACT_EMAIL?.trim() ||
@@ -12,6 +13,8 @@ export const siteConfig = {
     "https://checkpoint-sigma-three.vercel.app",
   legalLastUpdated: "21 September 2026",
 } as const;
+
+export const legalOwnershipStatement = `${siteConfig.brandName} is owned and operated by ${siteConfig.legalOwnerName}.`;
 
 export const policyLinks = [
   ["/terms", "Terms & Conditions"],
