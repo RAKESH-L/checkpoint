@@ -54,12 +54,12 @@ export function ValueSections() {
                 "Browse topics, read the details, and explore sample pages.",
               ],
               [
-                "Purchase securely · Coming Soon",
-                "Online purchases are coming soon. No payments are accepted yet.",
+                "Purchase when available",
+                "When checkout is enabled, pay securely through Cashfree.",
               ],
               [
-                "Download and prepare · Coming Soon",
-                "Private PDF access will be available after verified purchases launch.",
+                "Open My Library",
+                "Verified purchases appear in My Library for private PDF access.",
               ],
             ].map(([title, text], i) => (
               <li key={title}>

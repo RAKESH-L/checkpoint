@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
+import { PaymentMetrics } from "@/components/admin/payment-metrics";
 export default async function AdminDashboard() {
   const { supabase } = await requireAdmin();
   const results = await Promise.all([
@@ -44,10 +45,7 @@ export default async function AdminDashboard() {
             </p>
           </div>
         ))}
-        <div className="panel">
-          <p className="text-sm text-slate-500">Sales & revenue</p>
-          <p className="mt-4 font-semibold text-indigo-600">Coming Soon</p>
-        </div>
+        <PaymentMetrics compact />
       </div>
       <div className="panel mt-8">
         <h2 className="text-xl font-semibold">Make room for a new topic.</h2>

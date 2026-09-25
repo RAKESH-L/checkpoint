@@ -18,6 +18,15 @@ test("official branding, policies, contact and metadata", async ({
   for (const route of routes) {
     await page.goto(route);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    const ownership = "Checkpoint is owned and operated by Lokesh Rakesh.";
+    await expect(
+      page.getByRole("contentinfo").getByText(ownership, { exact: true }),
+    ).toBeVisible();
+    if (["/contact", "/terms", "/privacy"].includes(route))
+      await expect(
+        page.getByRole("main").getByText(ownership, { exact: false }),
+      ).toBeVisible();
+
     const logo = page
       .getByRole("navigation", { name: "Main navigation", exact: true })
       .getByRole("img", { name: "Checkpoint", exact: true });

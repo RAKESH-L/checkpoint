@@ -1,5 +1,6 @@
 .env
 .env.*
+.cashfree-reference
 .git
 .next
 node_modules

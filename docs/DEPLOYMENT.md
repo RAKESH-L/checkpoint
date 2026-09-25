@@ -1,3 +1,9 @@
+# Current release candidate
+
+See [production-release-candidate.md](production-release-candidate.md). Historical notes below predate customer auth/payments: service-role credentials are now required and migrations 006/007 must be verified rather than assumed missing. Production payments initially remain disabled.
+
+## Historical deployment record
+
 # Vercel deployment
 
 The project uses Node.js 22, Next.js App Router, and Supabase. Payments remain **Coming Soon**.

@@ -21,7 +21,7 @@ export function publicImage(
   if (!path || !process.env.NEXT_PUBLIC_SUPABASE_URL) return null;
   return `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${buckets[kind]}/${path.split("/").map(encodeURIComponent).join("/")}`;
 }
-// Deliberately no public PDF URL or purchase/download implementation.
+// Full PDFs are accessible only through the authorized library download route.
 
 export function getUploadLimitBytes(
   kind: UploadKind,

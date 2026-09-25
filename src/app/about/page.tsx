@@ -88,7 +88,8 @@ export default function About() {
           technical details, and bring your own experience to the interview.
         </p>
         <p className="mt-4 leading-7 text-slate-600">
-          Payments and paid downloads are Coming Soon. Questions or corrections?{" "}
+          Create an account to prepare for your next interview. Questions or
+          corrections?{" "}
           <a
             className="break-all text-indigo-700 underline underline-offset-4"
             href={`mailto:${brand.contactEmail}`}

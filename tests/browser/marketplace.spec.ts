@@ -44,13 +44,20 @@ test("public navigation, published note, purchase dialog and private admin", asy
   await firstNote.getByRole("link", { name: "View Details" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(noteTitle);
   await expect(page.getByText(notePrice, { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Purchase · Coming Soon" }).click();
-  await expect(page.getByRole("dialog")).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog")).not.toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Purchase · Coming Soon" }),
-  ).toBeFocused();
+  const buy = page.getByRole("link", { name: /Buy Now/i });
+  if (await buy.isVisible()) {
+    await buy.click();
+    await expect(page).toHaveURL(/\/login\?next=/);
+  } else {
+    const comingSoon = page.getByRole("button", {
+      name: /Purchase.*Coming Soon/,
+    });
+    await comingSoon.click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).not.toBeVisible();
+    await expect(comingSoon).toBeFocused();
+  }
   await page.goto("/notes?q=unfindable-topic-987");
   await expect(
     page.getByRole("heading", { name: "No notes match just yet." }),
@@ -73,7 +80,7 @@ test("public navigation, published note, purchase dialog and private admin", asy
   await page.goto("/admin");
   await expect(page).toHaveURL(/\/login$/);
   await expect(
-    page.getByRole("heading", { name: "Your next chapter awaits." }),
+    page.getByRole("heading", { name: "Welcome back" }),
   ).toBeVisible();
   await page.goto("/notes/nonexistent-987654321");
   await expect(

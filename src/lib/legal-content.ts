@@ -18,7 +18,7 @@ export const policies: Record<string, Policy> = {
       {
         title: "Eligibility & account information",
         paragraphs: [
-          "You must be legally able to enter into an agreement to make a purchase when checkout becomes available. If you are under 18, use the service with a parent or guardian's involvement and do not create an account or submit personal information independently. Provide accurate account information and keep it current. New account registration is Coming Soon.",
+          "You must be legally able to enter into an agreement to make a purchase when checkout becomes available. If you are under 18, use the service with a parent or guardian's involvement and do not create an account or submit personal information independently. Provide accurate account information and keep it current. You can create an account, verify your email, and access My Library.",
         ],
       },
       {
@@ -34,15 +34,15 @@ export const policies: Record<string, Policy> = {
         ],
       },
       {
-        title: "Payments — Coming Soon",
+        title: "Payments",
         paragraphs: [
-          "Online purchases, payment collection, and paid downloads are not currently available. When enabled, payments may be processed by an authorized third-party payment provider under its terms. We do not claim live payment integration or gateway approval. Never send money to an unofficial account or share card details, passwords, or one-time passwords in support messages.",
+          "Purchases are available only when checkout is enabled on the product page. When enabled, Cashfree processes payments through its hosted checkout under its terms. Never send money to an unofficial account or share card details, passwords, or one-time passwords in support messages.",
         ],
       },
       {
         title: "Digital delivery",
         paragraphs: [
-          "When purchases launch, access will follow successful server-side payment verification and creation of a purchase entitlement. The product will appear in My Library, or another clearly communicated authorized digital method will be used. A browser payment message alone does not establish an entitlement. See our Digital Delivery Policy.",
+          "For purchases made through enabled checkout, access follows successful server-side payment verification and creation of a purchase entitlement. The product appears in My Library for authorized PDF access and download. A browser payment message alone does not establish an entitlement. See our Digital Delivery Policy.",
         ],
       },
       {
@@ -76,7 +76,7 @@ export const policies: Record<string, Policy> = {
       {
         title: "Availability & updates to notes",
         paragraphs: [
-          "The website may be unavailable during maintenance or service incidents. Notes may be corrected or improved as technology changes. We do not promise uninterrupted availability or perpetual or lifetime updates. If a future paid product becomes inaccessible, contact support; applicable remedies remain available.",
+          "The website may be unavailable during maintenance or service incidents. Notes may be corrected or improved as technology changes. We do not promise uninterrupted availability or perpetual or lifetime updates. If a purchased product becomes inaccessible, contact support; applicable remedies remain available.",
         ],
       },
       {
@@ -112,13 +112,13 @@ export const policies: Record<string, Policy> = {
         bullets: [
           "Supabase handles authentication and account information.",
           "Hosting and security services may process IP addresses, device/browser details, request logs, and basic operational usage information.",
-          "Order references, payment status, and purchase records may be collected when payments are enabled; no live checkout currently creates them.",
+          "When checkout is enabled, we store order references, payment status, and purchase records to verify payment and provide access.",
         ],
       },
       {
         title: "How information is used",
         paragraphs: [
-          "We use information for authentication, account management, support, corrections, service improvement, fraud and abuse prevention, and applicable legal obligations. Future purchases will also require verified payment records and purchased-note access. We do not sell personal information.",
+          "We use information for authentication, account management, support, corrections, service improvement, fraud and abuse prevention, and applicable legal obligations. Purchases require verified payment records and purchased-note access. We do not sell personal information.",
         ],
       },
       {
@@ -130,7 +130,7 @@ export const policies: Record<string, Policy> = {
       {
         title: "Payments",
         paragraphs: [
-          "Payments are Coming Soon. A third-party payment provider may handle transactions when checkout is introduced. Checkpoint does not currently collect full payment-card numbers through this site. We will explain the provider and relevant data-handling changes before enabling payments.",
+          "When checkout is enabled, Cashfree handles payment details on its hosted page. We send your account identifier, email, name when available, mobile number, and order details to Cashfree. Checkpoint does not store your checkout mobile number or collect full payment-card numbers. We store provider references and verified payment status to fulfill your purchase.",
         ],
       },
       {
@@ -180,7 +180,7 @@ export const policies: Record<string, Policy> = {
       {
         title: "Current availability & your rights",
         paragraphs: [
-          "Payments and paid downloads are Coming Soon. This policy describes future digital orders, not an active checkout. Applicable consumer rights take precedence over any restriction below.",
+          "This policy applies to digital orders placed when checkout is enabled. Applicable consumer rights take precedence over any restriction below.",
         ],
       },
       {
@@ -224,19 +224,18 @@ export const policies: Record<string, Policy> = {
   },
   "delivery-policy": {
     title: "Digital Delivery Policy",
-    description:
-      "How verified digital purchases will reach My Library when payments launch.",
+    description: "How verified digital purchases reach My Library.",
     sections: [
       {
         title: "Digital products only",
         paragraphs: [
-          "Checkpoint provides PDF notes and digital educational resources. There is no physical shipping, courier, cash on delivery, or shipping fee. Payments and paid downloads are currently Coming Soon.",
+          "Checkpoint provides PDF notes and digital educational resources. There is no physical shipping, courier, cash on delivery, or shipping fee. Purchases are available only when checkout is enabled on the product page.",
         ],
       },
       {
-        title: "Planned delivery process",
+        title: "Delivery process",
         paragraphs: [
-          "When purchases are enabled, delivery will follow this sequence:",
+          "For purchases made through enabled checkout, delivery follows this sequence:",
         ],
         bullets: [
           "You complete payment through the supported checkout.",

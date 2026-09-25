@@ -25,7 +25,7 @@ export function Footer() {
             {brand.contactEmail}
           </a>
           <p className="mt-5 text-xs text-slate-500">
-            Online purchases are Coming Soon.
+            Check each note for purchase availability.
           </p>
         </div>
         <div>

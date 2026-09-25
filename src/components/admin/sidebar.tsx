@@ -21,6 +21,9 @@ export function AdminSidebar() {
           ["/admin/categories", "Categories"],
           ["/admin/feedback", "Feedback"],
           ["/admin/settings", "Settings"],
+          ["/admin/orders", "Orders"],
+          ["/admin/customers", "Customers"],
+          ["/admin/analytics", "Analytics"],
         ].map(([href, label]) => (
           <Link
             key={href}
@@ -29,12 +32,6 @@ export function AdminSidebar() {
           >
             {label}
           </Link>
-        ))}
-        {["Orders", "Customers", "Analytics"].map((label) => (
-          <span key={label} className="px-3 py-3 text-sm text-slate-400">
-            {label}
-            <span className="ml-2 text-[10px]">Coming Soon</span>
-          </span>
         ))}
       </nav>
       <form action={signOut} className="mt-5 border-t border-slate-100 pt-5">

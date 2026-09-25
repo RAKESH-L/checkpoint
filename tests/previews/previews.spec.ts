@@ -49,6 +49,8 @@ test("prices, carousel boundaries, keyboard, locked CTA and mobile layout", asyn
   await expect(viewer.getByText("3 / 4")).toBeVisible();
   await viewer.screenshot({
     path: test.info().outputPath("locked-preview.png"),
+    animations: "disabled",
+    timeout: 10000,
   });
   expect(
     await page.evaluate(

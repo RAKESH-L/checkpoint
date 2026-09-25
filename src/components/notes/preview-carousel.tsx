@@ -7,6 +7,7 @@ import { publicImage } from "@/lib/storage";
 import { NoteCover } from "./note-cover";
 import { NotePrice } from "./note-price";
 import { PurchaseButton } from "./purchase-button";
+import type { CheckoutContext } from "@/lib/payments/validation";
 export type PreviewSlide = { src: string; label: string; locked: boolean };
 export function noteSlides(
   note: Note,
@@ -43,11 +44,15 @@ export function PreviewCarousel({
   previews,
   large = false,
   slides: provided,
+  checkout,
+  purchaseHref,
 }: {
   note: Note;
   previews?: Preview[];
   large?: boolean;
   slides?: PreviewSlide[];
+  checkout?: CheckoutContext;
+  purchaseHref?: string;
 }) {
   const slides = provided ?? noteSlides(note, previews);
   const [active, setActive] = useState(0);
@@ -98,7 +103,11 @@ export function PreviewCarousel({
               <div className="mt-2 flex justify-center">
                 <NotePrice {...note} />
               </div>
-              <PurchaseButton className="mt-3 w-full px-2 text-xs" />
+              <PurchaseButton
+                context={checkout}
+                href={purchaseHref}
+                className="mt-3 w-full px-2 text-xs"
+              />
             </div>
           </div>
         )}

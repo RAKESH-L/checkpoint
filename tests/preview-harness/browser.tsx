@@ -1,4 +1,10 @@
+import { NoteCard } from "@/components/notes/note-card";
+import { PurchaseButton } from "@/components/notes/purchase-button";
+import { AccountLinks } from "@/components/auth/account-links";
+import { AuthForm, type AuthMode } from "@/components/auth/auth-form";
+import { AuthShell } from "@/components/auth/auth-shell";
 import { UploadSettingsForm } from "@/components/admin/upload-settings-form";
+import { CheckoutButton } from "@/components/payments/checkout-button";
 import { validateUpload } from "@/lib/uploads";
 import { createRoot } from "react-dom/client";
 import { NoteForm } from "@/components/admin/note-form";
@@ -43,6 +49,7 @@ const note: Note = {
   })),
 };
 Object.assign(window, {
+  testSignedIn: location.pathname === "/account",
   pdfApi: { openPdf, generatePdfImages },
   validateUpload,
   settingsSaved: null,
@@ -58,32 +65,136 @@ const configuredLimit = Number(
   new URLSearchParams(location.search).get("limit") || 25,
 );
 const editing = new URLSearchParams(location.search).has("edit");
+const checkoutMode = new URLSearchParams(location.search).get("checkout");
+const authModes: Record<string, AuthMode> = {
+  "/login": "signin",
+  "/signup": "signup",
+  "/forgot-password": "forgot",
+  "/reset-password": "reset",
+};
+const authMode = authModes[location.pathname];
+const authNext =
+  new URLSearchParams(location.search).get("next") ||
+  "/notes/preview-test?checkout=1";
+const resumed =
+  location.pathname === "/notes/preview-test" &&
+  new URLSearchParams(location.search).get("checkout") === "1";
 createRoot(document.getElementById("root")!).render(
-  <main className="mx-auto max-w-6xl space-y-8 p-4">
-    <section aria-label="Discount price">
-      <NotePrice price={15} original_price={20} discounted_price={15} />
-    </section>
-    <section aria-label="Equal price">
-      <NotePrice price={15} original_price={15} discounted_price={15} />
-    </section>
-    <div className="max-w-sm">
-      <PreviewCarousel note={note} />
-    </div>
-    <UploadSettingsForm limitMb={configuredLimit} available={true} />
-    <NoteForm
-      pdfUploadLimitMb={configuredLimit}
-      note={
-        editing
-          ? ({
-              ...note,
-              pdf_path: `${owner}/original.pdf`,
-              cover_source: "uploaded",
-              previews: note.previews!,
-            } as AdminNote)
-          : undefined
+  new URLSearchParams(location.search).has("card-readiness") ? (
+    <main className="mx-auto max-w-6xl space-y-8 p-4">
+      {["Homepage cards", "Explore Notes cards"].map((label) => (
+        <section key={label} aria-label={label} className="max-w-sm">
+          <NoteCard
+            note={note}
+            purchaseHref={
+              new URLSearchParams(location.search).get("card-readiness") ===
+              "ready"
+                ? `/notes/${note.slug}?checkout=1`
+                : undefined
+            }
+          />
+        </section>
+      ))}
+      <section aria-label="Note detail purchase">
+        <PurchaseButton
+          context={{
+            enabled:
+              new URLSearchParams(location.search).get("card-readiness") ===
+              "ready",
+            mode: "production",
+            signedIn: false,
+            purchased: false,
+            noteSlug: note.slug,
+            noteTitle: note.title,
+            originalPrice: 20,
+            discountedPrice: 15,
+          }}
+        />
+      </section>
+    </main>
+  ) : location.pathname === "/account" ? (
+    <nav aria-label="Account">
+      <AccountLinks />
+    </nav>
+  ) : authMode ? (
+    <AuthShell
+      title={authMode === "signup" ? "Make your next move" : "Welcome back"}
+      description="Your notes and next opportunity are waiting."
+      mode={
+        authMode === "signup"
+          ? "signup"
+          : authMode === "signin"
+            ? "signin"
+            : undefined
       }
-      userId={owner}
-      categories={[{ id: owner, name: "Java", slug: "java", description: "" }]}
+      next={authNext}
+    >
+      <AuthForm
+        mode={authMode}
+        next={authNext}
+        googleEnabled={new URLSearchParams(location.search).has("google")}
+      />
+    </AuthShell>
+  ) : resumed ? (
+    <CheckoutButton
+      context={{
+        enabled: true,
+        mode: "sandbox",
+        signedIn: true,
+        purchased: false,
+        noteSlug: "preview-test",
+        noteTitle: note.title,
+        originalPrice: checkoutMode === "equal" ? 28.99 : 39,
+        discountedPrice: checkoutMode === "equal" ? 28.99 : 28.99,
+      }}
+      autoOpen
     />
-  </main>,
+  ) : checkoutMode ? (
+    <main className="mx-auto max-w-md p-5">
+      <h1 className="mb-6 text-3xl font-semibold">Checkout test</h1>
+      <CheckoutButton
+        context={{
+          enabled: true,
+          mode: "sandbox",
+          signedIn: checkoutMode !== "logged-out",
+          purchased: checkoutMode === "purchased",
+          noteSlug: "preview-test",
+          noteTitle: note.title,
+          originalPrice: checkoutMode === "equal" ? 28.99 : 39,
+          discountedPrice: 28.99,
+        }}
+        autoOpen={checkoutMode === "resume"}
+      />
+    </main>
+  ) : (
+    <main className="mx-auto max-w-6xl space-y-8 p-4">
+      <section aria-label="Discount price">
+        <NotePrice price={15} original_price={20} discounted_price={15} />
+      </section>
+      <section aria-label="Equal price">
+        <NotePrice price={15} original_price={15} discounted_price={15} />
+      </section>
+      <div className="max-w-sm">
+        <PreviewCarousel note={note} />
+      </div>
+      <UploadSettingsForm limitMb={configuredLimit} available={true} />
+      <NoteForm
+        pdfUploadLimitMb={configuredLimit}
+        note={
+          editing
+            ? ({
+                ...note,
+                pdf_path: `${owner}/original.pdf`,
+                cover_source: "uploaded",
+                previews: note.previews!,
+              } as AdminNote)
+            : undefined
+        }
+        userId={owner}
+        categories={[
+          { id: owner, name: "Java", slug: "java", description: "" },
+        ]}
+      />
+    </main>
+  ),
 );

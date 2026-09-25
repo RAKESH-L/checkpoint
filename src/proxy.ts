@@ -29,4 +29,17 @@ export async function proxy(request: NextRequest) {
   response.headers.set("Cache-Control", "private, no-store");
   return response;
 }
-export const config = { matcher: ["/admin/:path*", "/login", "/library"] };
+export const config = {
+  matcher: [
+    "/admin/:path*",
+    "/login",
+    "/signup",
+    "/forgot-password",
+    "/reset-password",
+    "/library",
+    "/payment/:path*",
+    "/api/library/:path*",
+    "/api/payments/cashfree/create-order",
+    "/api/payments/cashfree/status",
+  ],
+};

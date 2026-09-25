@@ -41,8 +41,8 @@ export default function Contact() {
             registered email address and order/payment reference if available.
           </p>
           <p className="mt-4 text-sm leading-7 text-slate-500">
-            Payments and paid downloads remain Coming Soon. Please do not send
-            payment to any account claiming to activate an order.
+            For account, purchase, or download help, contact support. Please do
+            not send payment to any account claiming to activate an order.
           </p>
         </div>
         <ContactForm />

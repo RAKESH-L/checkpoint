@@ -55,8 +55,8 @@ export function PolicyPage({ slug }: { slug: string }) {
             {slug === "terms" || slug === "privacy"
               ? legalOwnershipStatement
               : "Checkpoint is operated by an individual owner in India."}{" "}
-            Payments remain <strong>Coming Soon</strong>; paid-order information
-            describes the planned service.
+            Purchases are available only when checkout is enabled on the product
+            page.
           </div>
           <div className="mt-10 divide-y divide-slate-200">
             {policy.sections.map((section, i) => (

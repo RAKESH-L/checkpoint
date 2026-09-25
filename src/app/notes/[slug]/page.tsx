@@ -8,6 +8,7 @@ import { publicImage } from "@/lib/storage";
 import { NotePrice } from "@/components/notes/note-price";
 import { PreviewCarousel } from "@/components/notes/preview-carousel";
 import { PurchaseButton } from "@/components/notes/purchase-button";
+import { checkoutContext } from "@/lib/payments/queries";
 type Props = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
@@ -32,11 +33,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     },
   };
 }
-export default async function NotePage({ params }: Props) {
+export default async function NotePage({
+  params,
+  searchParams,
+}: Props & { searchParams: Promise<{ checkout?: string }> }) {
   const { slug } = await params;
   const result = await getNoteBySlug(slug);
   if (!result) notFound();
   const { note, previews } = result;
+  const checkout = await checkoutContext(slug, note);
+  const autoOpen = (await searchParams).checkout === "1";
   return (
     <div className="site-container py-10 lg:py-16">
       <nav
@@ -53,7 +59,12 @@ export default async function NotePage({ params }: Props) {
       </nav>
       <div className="grid items-start gap-10 lg:grid-cols-2">
         <div className="overflow-hidden rounded-3xl border border-slate-200">
-          <PreviewCarousel note={note} previews={previews} large />
+          <PreviewCarousel
+            note={note}
+            previews={previews}
+            checkout={checkout}
+            large
+          />
         </div>
         <div>
           <div className="mb-5 flex flex-wrap gap-2">
@@ -88,12 +99,23 @@ export default async function NotePage({ params }: Props) {
           <div className="rounded-2xl border border-indigo-200 bg-indigo-50/60 p-6">
             <NotePrice {...note} />
             <h2 className="mt-3 font-semibold text-indigo-900">
-              Purchases Coming Soon
+              {checkout.purchased
+                ? "In your library"
+                : checkout.enabled
+                  ? checkout.mode === "sandbox"
+                    ? "Sandbox checkout · TEST PAYMENT"
+                    : "Secure checkout"
+                  : "Purchases Coming Soon"}
             </h2>
-            <PurchaseButton className="mt-4 w-full" />
+            <PurchaseButton
+              context={checkout}
+              autoOpen={autoOpen}
+              className="mt-4 w-full"
+            />
             <p className="mt-3 text-xs leading-6 text-slate-600">
-              Secure online payments and instant downloads will be available
-              soon.
+              {checkout.enabled
+                ? "Private PDF access is added to your library after verified payment."
+                : "Secure online payments and instant downloads will be available soon."}
             </p>
           </div>
         </div>

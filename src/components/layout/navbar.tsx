@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { Icon } from "@/components/ui/icon";
+import { AccountLinks } from "@/components/auth/account-links";
 const links = [
   ["/", "Home"],
   ["/notes", "Explore Notes"],
@@ -39,12 +40,7 @@ export function Navbar() {
           ))}
         </div>
         <div className="hidden items-center gap-5 lg:flex">
-          <Link href="/library" className="text-sm font-medium text-slate-600">
-            My Library
-          </Link>
-          <Link href="/login" className="btn-primary">
-            Login <Icon name="arrow" className="size-4" />
-          </Link>
+          <AccountLinks />
         </div>
         <button
           type="button"
@@ -63,18 +59,17 @@ export function Navbar() {
           aria-label="Mobile navigation"
           className="site-container grid gap-1 border-t border-slate-100 py-4 lg:hidden"
         >
-          {[...links, ["/library", "My Library"], ["/login", "Login"]].map(
-            ([href, label]) => (
-              <Link
-                key={href}
-                href={href}
-                onClick={() => setOpen(false)}
-                className="rounded-xl px-4 py-3 text-sm font-medium hover:bg-indigo-50"
-              >
-                {label}
-              </Link>
-            ),
-          )}
+          {links.map(([href, label]) => (
+            <Link
+              key={href}
+              href={href}
+              onClick={() => setOpen(false)}
+              className="rounded-xl px-4 py-3 text-sm font-medium hover:bg-indigo-50"
+            >
+              {label}
+            </Link>
+          ))}
+          <AccountLinks close={() => setOpen(false)} />
         </nav>
       )}
     </header>

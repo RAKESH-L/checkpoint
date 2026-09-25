@@ -1,26 +1,38 @@
 import { LoginForm } from "@/components/auth/login-form";
-import { BrandLogo } from "@/components/brand/brand-logo";
+import { AuthShell } from "@/components/auth/auth-shell";
+import { safeReturnTo } from "@/lib/payments/validation";
 export const metadata = {
   title: "Sign in",
   robots: { index: false, follow: false },
 };
-export default function Login() {
+export default async function Login({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string; error?: string }>;
+}) {
+  const params = await searchParams;
+  const next = safeReturnTo(params.next) || "";
   return (
-    <div className="site-container section-space">
-      <div className="mx-auto max-w-md">
-        <BrandLogo className="mb-8 w-56" />
-        <p className="eyebrow">Welcome back</p>
-        <h1 className="mt-4 text-3xl font-semibold tracking-tight">
-          Your next chapter awaits.
-        </h1>
-        <p className="mb-8 mt-4 text-sm leading-7 text-slate-600">
-          Sign in to your existing account. New account registration and online
-          purchases are coming soon.
+    <AuthShell
+      title="Welcome back"
+      description="Sign in to pick up where you left off. Your notes and next opportunity are waiting."
+      mode="signin"
+      next={next}
+    >
+      {params.error === "auth-link" && (
+        <p
+          role="alert"
+          className="mb-5 rounded-xl bg-amber-50 p-4 text-sm text-amber-900"
+        >
+          This sign-in link is invalid or expired. Try signing in again. For an
+          email link, use the same browser where you requested it, or request a
+          new link.
         </p>
-        <div className="panel">
-          <LoginForm />
-        </div>
-      </div>
-    </div>
+      )}
+      <LoginForm
+        next={next}
+        googleEnabled={process.env.NEXT_PUBLIC_GOOGLE_AUTH_ENABLED === "true"}
+      />
+    </AuthShell>
   );
 }

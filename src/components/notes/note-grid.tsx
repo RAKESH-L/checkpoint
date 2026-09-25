@@ -1,7 +1,8 @@
+import { paymentReadiness } from "@/lib/payments/queries";
 import type { Note } from "@/types/marketplace";
 import { NoteCard } from "./note-card";
 import { EmptyState } from "@/components/ui/empty-state";
-export function NoteGrid({
+export async function NoteGrid({
   notes,
   unavailable = false,
   filtered = false,
@@ -29,10 +30,15 @@ export function NoteGrid({
         }
       />
     );
+  const { ready } = await paymentReadiness();
   return (
     <div className="grid items-start gap-6 md:grid-cols-2 xl:grid-cols-3">
       {notes.map((note) => (
-        <NoteCard key={note.id} note={note} />
+        <NoteCard
+          key={note.id}
+          note={note}
+          purchaseHref={ready ? `/notes/${note.slug}?checkout=1` : undefined}
+        />
       ))}
     </div>
   );

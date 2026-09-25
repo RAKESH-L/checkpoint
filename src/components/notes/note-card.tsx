@@ -4,10 +4,16 @@ import { NotePrice } from "./note-price";
 import { PreviewCarousel } from "./preview-carousel";
 import { PurchaseButton } from "./purchase-button";
 import { Icon } from "@/components/ui/icon";
-export function NoteCard({ note }: { note: Note }) {
+export function NoteCard({
+  note,
+  purchaseHref,
+}: {
+  note: Note;
+  purchaseHref?: string;
+}) {
   return (
     <article className="note-card group overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-      <PreviewCarousel note={note} />
+      <PreviewCarousel note={note} purchaseHref={purchaseHref} />
       <div className="p-6">
         <div className="mb-3 flex flex-wrap gap-2">
           <span className="badge">
@@ -49,7 +55,7 @@ export function NoteCard({ note }: { note: Note }) {
             View Details <Icon name="arrow" className="size-4" />
           </Link>
         </div>
-        <PurchaseButton className="mt-4 w-full text-xs" />
+        <PurchaseButton href={purchaseHref} className="mt-4 w-full text-xs" />
       </div>
     </article>
   );

@@ -4,12 +4,21 @@ import { createServer } from "node:http";
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 const mocks = {
+  "@/app/login/actions": `import {passwordError,validEmail} from '@/lib/auth-input';
+  export async function signOut(){window.location.href='/login';}
+  export async function signIn(_,f){window.authSubmission={mode:'signin',next:f.get('next')};window.location.href=f.get('next')||'/library';return {};}
+  export async function signUp(_,f){const error=passwordError(f.get('password'),f.get('confirmPassword'));if(error)return {error};window.authSubmission={mode:'signup',next:f.get('next')};return {success:'Check your email to verify your account.'};}
+  export async function forgotPassword(){return {success:"If an account exists for this email, we've sent password reset instructions."};}
+  export async function resetPassword(_,f){const error=passwordError(f.get('password'),f.get('confirmPassword'));return error?{error}:{success:'Your password has been updated.'};}
+  export async function googleSignIn(_,f){window.authSubmission={mode:'google',next:f.get('next')};window.location.href=f.get('next')||'/library';return {};}`,
+
+  "next/script": `import {useEffect} from 'react';export default function Script({onReady}){useEffect(()=>{onReady?.();},[]);return null;}`,
   "@/app/admin/settings/actions": `export async function savePdfUploadSettings(form){window.settingsSaved=Number(form.get("pdf_upload_limit_mb"));return {success:"PDF upload limit updated to "+window.settingsSaved+" MB."};}`,
   "next/image": `import React from 'react';export default function Image({fill,unoptimized,priority,...props}){return React.createElement('img',{...props,style:fill?{position:'absolute',width:'100%',height:'100%'}:undefined});}`,
   "next/link": `import React from 'react';export default function Link(props){return React.createElement('a',props);}`,
-  "next/navigation": `export const useRouter=()=>({push(){},refresh(){}});`,
+  "next/navigation": `export const usePathname=()=>location.pathname;export const useRouter=()=>({push(){},refresh(){}});`,
   "@/app/admin/notes/actions": `export async function saveNote(form){if(window.failSave)return {error:'Simulated save failure',safeToCleanup:true};window.saved=Object.fromEntries(form);return {success:'Note saved successfully.'};}`,
-  "@/utils/supabase/client": `export function createClient(){return {storage:{from(bucket){return {async upload(path,file){window.uploads.push({bucket,path,file});if(window.failUploadAt===window.uploads.length)return {error:{message:'Test upload failure'}};return {error:null};},async remove(paths){window.removals.push({bucket,paths});return {error:null};},async download(){return window.existingPdf?{data:window.existingPdf,error:null}:{error:{message:'Reselect test PDF'}};}}}}};}`,
+  "@/utils/supabase/client": `export function createClient(){return {auth:{async getUser(){return {data:{user:window.testSignedIn?{id:"customer"}:null}};},onAuthStateChange(){return {data:{subscription:{unsubscribe(){}}}};}},storage:{from(bucket){return {async upload(path,file){window.uploads.push({bucket,path,file});if(window.failUploadAt===window.uploads.length)return {error:{message:'Test upload failure'}};return {error:null};},async remove(paths){window.removals.push({bucket,paths});return {error:null};},async download(){return window.existingPdf?{data:window.existingPdf,error:null}:{error:{message:'Reselect test PDF'}};}}}}};}`,
 };
 const bundle = await build({
   entryPoints: ["tests/preview-harness/browser.tsx"],
@@ -30,7 +39,7 @@ const bundle = await build({
         b.onResolve(
           {
             filter:
-              /^(next\/|@\/app\/admin\/(notes|settings)\/actions|@\/utils\/supabase\/client)/,
+              /^(next\/|@\/app\/login\/actions|@\/app\/admin\/(notes|settings)\/actions|@\/utils\/supabase\/client)/,
           },
           (a) => (mocks[a.path] ? { path: a.path, namespace: "mock" } : null),
         );
@@ -79,6 +88,14 @@ createServer(async (req, res) => {
             : "application/octet-stream",
       );
       return res.end(await readFile(file));
+    }
+    if (url.pathname.startsWith("/brand/")) {
+      const filename = path.basename(url.pathname);
+      res.setHeader(
+        "Content-Type",
+        filename.endsWith(".webp") ? "image/webp" : "image/png",
+      );
+      return res.end(await readFile(path.join("public/brand", filename)));
     }
     if (url.pathname.startsWith("/storage/")) {
       res.setHeader("Content-Type", "image/svg+xml");
