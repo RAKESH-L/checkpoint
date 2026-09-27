@@ -6,6 +6,10 @@ export type Category = {
   note_count?: number;
 };
 export type Note = {
+  creator_name?: string;
+  creator_id?: string | null;
+  moderation_status?: string;
+  rejection_reason?: string;
   id: string | number;
   title: string;
   slug: string;

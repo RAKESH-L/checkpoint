@@ -79,6 +79,11 @@ export default async function NotePage({
           <h1 className="break-words text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">
             {note.title}
           </h1>
+          {note.creator_name && (
+            <p className="mt-3 text-sm text-indigo-700 break-words">
+              By {note.creator_name}
+            </p>
+          )}
           <p className="mt-5 text-base leading-8 text-slate-600">
             {note.short_description ||
               "A focused companion for your next interview."}

@@ -23,11 +23,15 @@ import { saveNote } from "@/app/admin/notes/actions";
 import { validateNoteForm } from "@/lib/validation";
 export function NoteForm({
   note,
+  workspace = "admin",
+  saveAction = saveNote,
   categories,
   userId,
   pdfUploadLimitMb = DEFAULT_PDF_UPLOAD_LIMIT_MB,
 }: {
   note?: AdminNote;
+  workspace?: "admin" | "creator";
+  saveAction?: (form: FormData) => Promise<ActionState>;
   categories: Category[];
   userId: string;
   pdfUploadLimitMb?: number;
@@ -204,7 +208,7 @@ export function NoteForm({
       form.set("previews", JSON.stringify(previews));
       setStatus("Saving your note…");
       saveStarted = true;
-      const response = await saveNote(form);
+      const response = await saveAction(form);
       if (response.error) {
         saveStarted = !response.safeToCleanup;
         throw new Error(response.error);
@@ -213,7 +217,7 @@ export function NoteForm({
       setResult(response);
       if (response.id)
         router.push(
-          `/admin/notes/${response.id}/edit?saved=${response.success?.includes("cleanup") ? "cleanup" : "1"}`,
+          `/${workspace}/notes/${response.id}/edit?saved=${response.success?.includes("cleanup") ? "cleanup" : "1"}`,
         );
       router.refresh();
     } catch (error) {
@@ -542,35 +546,42 @@ export function NoteForm({
           </section>
         )}
       </fieldset>
-      <fieldset disabled={busy || preparing} className="panel">
-        <legend className="sr-only">Publication options</legend>
-        <h2 className="mb-4 text-lg font-semibold">Ready for the shelf?</h2>
-        <div className="flex flex-wrap gap-6">
-          {[
-            ["published", "Published", note?.published],
-            ["featured", "Featured", note?.featured],
-            ["popular", "Popular", note?.popular],
-          ].map(([name, label, checked]) => (
-            <label
-              key={String(name)}
-              className="flex min-h-11 items-center gap-3 text-sm"
-            >
-              <input
-                type="checkbox"
-                name={String(name)}
-                defaultChecked={Boolean(checked)}
-                onChange={(e) => {
-                  if (name === "published") setPublished(e.target.checked);
-                }}
-              />
-              {label}
-            </label>
-          ))}
-        </div>
-        <p className="mt-3 text-xs text-slate-500">
-          Leave Published unchecked to save a private draft.
+      {workspace === "admin" ? (
+        <fieldset disabled={busy || preparing} className="panel">
+          <legend className="sr-only">Publication options</legend>
+          <h2 className="mb-4 text-lg font-semibold">Ready for the shelf?</h2>
+          <div className="flex flex-wrap gap-6">
+            {[
+              ["published", "Published", note?.published],
+              ["featured", "Featured", note?.featured],
+              ["popular", "Popular", note?.popular],
+            ].map(([name, label, checked]) => (
+              <label
+                key={String(name)}
+                className="flex min-h-11 items-center gap-3 text-sm"
+              >
+                <input
+                  type="checkbox"
+                  name={String(name)}
+                  defaultChecked={Boolean(checked)}
+                  onChange={(e) => {
+                    if (name === "published") setPublished(e.target.checked);
+                  }}
+                />
+                {label}
+              </label>
+            ))}
+          </div>
+          <p className="mt-3 text-xs text-slate-500">
+            Leave Published unchecked to save a private draft.
+          </p>
+        </fieldset>
+      ) : (
+        <p className="panel text-sm text-slate-600">
+          Your note will be submitted for admin review. Only approved notes can
+          be purchased. Approved notes cannot be edited in this phase.
         </p>
-      </fieldset>
+      )}
       {status && (
         <p role="status" className="text-sm text-indigo-600">
           {status}
@@ -597,9 +608,15 @@ export function NoteForm({
           disabled={busy || preparing || !categories.length}
           className="btn-primary"
         >
-          {busy ? "Saving…" : published ? "Publish Note" : "Save Draft"}
+          {busy
+            ? "Saving…"
+            : workspace === "creator"
+              ? "Submit for review"
+              : published
+                ? "Publish Note"
+                : "Save Draft"}
         </button>
-        <Link href="/admin/notes" className="btn-secondary">
+        <Link href={`/${workspace}/notes`} className="btn-secondary">
           Back to notes
         </Link>
       </div>

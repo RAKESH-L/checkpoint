@@ -34,6 +34,11 @@ export function NoteCard({
             {note.title}
           </Link>
         </h3>
+        {note.creator_name && (
+          <p className="mt-2 text-sm text-indigo-700 break-words">
+            By {note.creator_name}
+          </p>
+        )}
         <p className="mt-3 line-clamp-2 min-h-12 break-words text-sm leading-6 text-slate-600">
           {note.short_description ||
             note.description ||

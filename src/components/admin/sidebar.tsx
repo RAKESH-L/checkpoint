@@ -6,9 +6,7 @@ export function AdminSidebar() {
     <aside className="rounded-2xl border border-slate-200 bg-white p-5">
       <div className="mb-5 flex items-center gap-3">
         <BrandLogo mark className="w-9" />
-        <p className="text-xs font-semibold text-slate-600">
-          Creator Workspace
-        </p>
+        <p className="text-xs font-semibold text-slate-600">Admin Workspace</p>
       </div>
       <nav
         aria-label="Admin navigation"
@@ -16,6 +14,8 @@ export function AdminSidebar() {
       >
         {[
           ["/admin", "Dashboard"],
+          ["/admin/creators", "Creators"],
+          ["/admin/note-reviews", "Note Reviews"],
           ["/admin/notes", "Notes"],
           ["/admin/notes/new", "Add Note"],
           ["/admin/categories", "Categories"],

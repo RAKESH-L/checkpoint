@@ -4,6 +4,8 @@ import { createServer } from "node:http";
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 const mocks = {
+  "@/app/creator/actions": `export async function saveCreatorProfile(_,form){window.creatorApplication=Object.fromEntries(form);return {success:'Application submitted for review.'}}`,
+  "@/app/admin/creators/actions": `export async function reviewCreator(_,form){window.creatorReview=Object.fromEntries(form);return {success:'Creator status updated.'}};export const reviewCreatorNote=reviewCreator;`,
   "@/app/login/actions": `import {passwordError,validEmail} from '@/lib/auth-input';
   export async function signOut(){window.location.href='/login';}
   export async function signIn(_,f){window.authSubmission={mode:'signin',next:f.get('next')};window.location.href=f.get('next')||'/library';return {};}
@@ -18,7 +20,7 @@ const mocks = {
   "next/link": `import React from 'react';export default function Link(props){return React.createElement('a',props);}`,
   "next/navigation": `export const usePathname=()=>location.pathname;export const useRouter=()=>({push(){},refresh(){}});`,
   "@/app/admin/notes/actions": `export async function saveNote(form){if(window.failSave)return {error:'Simulated save failure',safeToCleanup:true};window.saved=Object.fromEntries(form);return {success:'Note saved successfully.'};}`,
-  "@/utils/supabase/client": `export function createClient(){return {auth:{async getUser(){return {data:{user:window.testSignedIn?{id:"customer"}:null}};},onAuthStateChange(){return {data:{subscription:{unsubscribe(){}}}};}},storage:{from(bucket){return {async upload(path,file){window.uploads.push({bucket,path,file});if(window.failUploadAt===window.uploads.length)return {error:{message:'Test upload failure'}};return {error:null};},async remove(paths){window.removals.push({bucket,paths});return {error:null};},async download(){return window.existingPdf?{data:window.existingPdf,error:null}:{error:{message:'Reselect test PDF'}};}}}}};}`,
+  "@/utils/supabase/client": `export function createClient(){return {from(table){return {select(columns){if(columns!==(table==='profiles'?'role':'status'))throw Error('Private navigation projection');return this;},eq(column,id){if(id!=='customer')throw Error('Missing own-user filter');return this;},async maybeSingle(){const state=new URLSearchParams(location.search).get('state')||'user';if(state==='error')return {data:null,error:{message:'Unavailable'}};return {data:table==='profiles'?{role:state.startsWith('admin')?'admin':state==='approved'?'creator':'user'}:state==='user'?null:{status:state==='admin'?'approved':state.replace('admin-','')}};}}},auth:{async getUser(){return {data:{user:window.testSignedIn?{id:"customer"}:null}};},onAuthStateChange(){return {data:{subscription:{unsubscribe(){}}}};}},storage:{from(bucket){return {async upload(path,file){window.uploads.push({bucket,path,file});if(window.failUploadAt===window.uploads.length)return {error:{message:'Test upload failure'}};return {error:null};},async remove(paths){window.removals.push({bucket,paths});return {error:null};},async download(){return window.existingPdf?{data:window.existingPdf,error:null}:{error:{message:'Reselect test PDF'}};}}}}};}`,
 };
 const bundle = await build({
   entryPoints: ["tests/preview-harness/browser.tsx"],
@@ -39,7 +41,7 @@ const bundle = await build({
         b.onResolve(
           {
             filter:
-              /^(next\/|@\/app\/login\/actions|@\/app\/admin\/(notes|settings)\/actions|@\/utils\/supabase\/client)/,
+              /^(next\/|@\/app\/login\/actions|@\/app\/admin\/(notes|settings|creators)\/actions|@\/app\/creator\/actions|@\/utils\/supabase\/client)/,
           },
           (a) => (mocks[a.path] ? { path: a.path, namespace: "mock" } : null),
         );
