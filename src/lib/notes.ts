@@ -24,6 +24,21 @@ function normalizeNote(note: Note): Note {
     })),
   };
 }
+async function withCreators(notes: Note[]): Promise<Note[]> {
+  if (!notes.length) return notes;
+  const db = await createClient();
+  const { data, error } = await db.rpc("public_note_creators", {
+    p_slugs: notes.map((n) => n.slug),
+  });
+  if (error || !Array.isArray(data)) return notes;
+  const names = new Map(
+    data.map((row: { note_slug: string; display_name: string }) => [
+      row.note_slug,
+      row.display_name,
+    ]),
+  );
+  return notes.map((note) => ({ ...note, creator_name: names.get(note.slug) }));
+}
 export type NoteFilters = {
   q?: string;
   category?: string;
@@ -102,7 +117,9 @@ export async function getPublishedNotes(
       throw error;
     }
     return {
-      notes: ((data ?? []) as unknown as Note[]).map(normalizeNote),
+      notes: await withCreators(
+        ((data ?? []) as unknown as Note[]).map(normalizeNote),
+      ),
       count: count ?? 0,
       unavailable: false,
     };
@@ -183,6 +200,8 @@ export const getNoteBySlug = cache(async (slug: string) => {
     throw new Error("Notes are temporarily unavailable.");
   }
   if (!result.data) return null;
-  const note = normalizeNote(result.data as unknown as Note);
+  const [note] = await withCreators([
+    normalizeNote(result.data as unknown as Note),
+  ]);
   return { note, previews: note.previews ?? [] };
 });

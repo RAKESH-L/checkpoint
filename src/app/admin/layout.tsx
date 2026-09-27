@@ -1,7 +1,7 @@
 import { requireAdmin } from "@/lib/auth";
 import { AdminSidebar } from "@/components/admin/sidebar";
 export const metadata = {
-  title: "Creator Workspace",
+  title: "Admin Workspace",
   robots: { index: false, follow: false },
 };
 export default async function AdminLayout({

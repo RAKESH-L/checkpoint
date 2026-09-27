@@ -1,9 +1,10 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
 import { useFormStatus } from "react-dom";
-import { createClient } from "@/utils/supabase/client";
+import {
+  AccountWorkspaceLink,
+  useAccountNavigation,
+} from "./account-navigation-provider";
 import { signOut } from "@/app/login/actions";
 function SignOutButton() {
   const { pending } = useFormStatus();
@@ -14,27 +15,7 @@ function SignOutButton() {
   );
 }
 export function AccountLinks({ close }: { close?: () => void }) {
-  const [signedIn, setSignedIn] = useState(false);
-  const pathname = usePathname();
-  useEffect(() => {
-    const client = createClient();
-    let active = true;
-    void client.auth
-      .getUser()
-      .then(({ data }) => {
-        if (active) setSignedIn(!!data.user);
-      })
-      .catch(() => {
-        if (active) setSignedIn(false);
-      });
-    const { data } = client.auth.onAuthStateChange((_event, session) => {
-      if (active) setSignedIn(!!session);
-    });
-    return () => {
-      active = false;
-      data.subscription.unsubscribe();
-    };
-  }, [pathname]);
+  const account = useAccountNavigation();
   return (
     <>
       <Link
@@ -44,10 +25,16 @@ export function AccountLinks({ close }: { close?: () => void }) {
       >
         My Library
       </Link>
-      {signedIn ? (
-        <form action={signOut}>
-          <SignOutButton />
-        </form>
+      {account?.signedIn ? (
+        <>
+          <AccountWorkspaceLink
+            close={close}
+            className="text-sm font-medium text-indigo-700"
+          />
+          <form action={signOut}>
+            <SignOutButton />
+          </form>
+        </>
       ) : (
         <Link onClick={close} href="/login" className="btn-primary">
           Sign in

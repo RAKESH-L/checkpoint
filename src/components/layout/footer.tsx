@@ -2,6 +2,7 @@ import Link from "next/link";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { legalOwnershipStatement, policyLinks } from "@/lib/site-config";
 import { brand } from "@/lib/brand";
+import { AccountWorkspaceLink } from "@/components/auth/account-navigation-provider";
 export function Footer() {
   return (
     <footer className="mt-auto border-t border-slate-200 bg-white">
@@ -24,6 +25,10 @@ export function Footer() {
           >
             {brand.contactEmail}
           </a>
+          <AccountWorkspaceLink
+            publicCta
+            className="mt-5 block text-sm font-medium text-indigo-700"
+          />
           <p className="mt-5 text-xs text-slate-500">
             Check each note for purchase availability.
           </p>
