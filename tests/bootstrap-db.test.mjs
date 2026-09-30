@@ -4,15 +4,16 @@ import { readFile, readdir } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
 
-const bootstrap = await readFile(
-  "supabase/bootstrap/checkpoint_fresh_setup.sql",
-  "utf8",
-);
+const bootstrap = (
+  await readFile("supabase/bootstrap/checkpoint_fresh_setup.sql", "utf8")
+).replace(/\r\n/g, "\n");
 const files = (await readdir("supabase/migrations"))
   .filter((f) => /^00[1-8]_.*\.sql$/.test(f))
   .sort();
 const sources = await Promise.all(
-  files.map((f) => readFile(`supabase/migrations/${f}`, "utf8")),
+  files.map(async (f) =>
+    (await readFile(`supabase/migrations/${f}`, "utf8")).replace(/\r\n/g, "\n"),
+  ),
 );
 const baseline = `create table public.notes (
   id bigint generated always as identity primary key,

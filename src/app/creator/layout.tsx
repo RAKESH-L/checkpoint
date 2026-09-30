@@ -23,6 +23,7 @@ export default async function CreatorLayout({
             ["/creator/notes", "My Notes"],
             ["/creator/notes/new", "Upload Note"],
             ["/creator/profile", "Profile"],
+            ["/creator/payouts", "Earnings & Payouts"],
             ["/library", "My Library"],
           ].map(([href, label]) => (
             <Link
