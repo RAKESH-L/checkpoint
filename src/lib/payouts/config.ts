@@ -4,7 +4,6 @@ export function payoutConfigStatus() {
   const missing = [
     "CASHFREE_PAYOUTS_CLIENT_ID",
     "CASHFREE_PAYOUTS_CLIENT_SECRET",
-    "CASHFREE_PAYOUTS_WEBHOOK_SECRET",
     "CHECKPOINT_PREVIEW_SUPABASE_REF",
     "SUPABASE_SERVICE_ROLE_KEY",
   ].filter((name) => !process.env[name]?.trim());
@@ -36,7 +35,6 @@ export function payoutConfig() {
     apiVersion: "2024-01-01",
     clientId: process.env.CASHFREE_PAYOUTS_CLIENT_ID!,
     clientSecret: process.env.CASHFREE_PAYOUTS_CLIENT_SECRET!,
-    webhookSecret: process.env.CASHFREE_PAYOUTS_WEBHOOK_SECRET!,
     publicKey: process.env.CASHFREE_PAYOUTS_PUBLIC_KEY,
   };
 }

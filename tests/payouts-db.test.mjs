@@ -381,6 +381,32 @@ test("creator finance: verified obligations, policy, authorization and atomic cl
       await assert.rejects(
         db.query("select begin_creator_beneficiary($1,'5555')", [other]),
       );
+      await identity("service_role");
+      for (const table of tables)
+        await assert.rejects(db.query("delete from " + table));
+      await identity("postgres");
+      const normal = "00000000-0000-4000-8000-000000000099";
+      await db.query("insert into auth.users(id) values($1)", [normal]);
+      for (const table of tables)
+        assert.equal(
+          await scalar(
+            "select relrowsecurity value from pg_class where oid=$1::regclass",
+            ["public." + table],
+          ),
+          true,
+        );
+      await identity("authenticated", normal);
+      for (const table of tables)
+        assert.equal(
+          Number(await scalar("select count(*) value from " + table)),
+          0,
+        );
+      await assert.rejects(
+        db.query(
+          "select save_payout_method('pg_payouts','2026-09-28-v1',true)",
+        ),
+      );
+      await assert.rejects(db.query("select set_creator_payout_policy(0,0)"));
     },
   );
 });

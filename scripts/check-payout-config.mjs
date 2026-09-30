@@ -9,10 +9,10 @@ const names = [
   "CASHFREE_PAYOUTS_ENABLED",
   "CASHFREE_PAYOUTS_CLIENT_ID",
   "CASHFREE_PAYOUTS_CLIENT_SECRET",
-  "CASHFREE_PAYOUTS_WEBHOOK_SECRET",
   "CHECKPOINT_PREVIEW_SUPABASE_REF",
 ];
 let isolated = false;
+const expectedReference = process.argv[3];
 try {
   isolated =
     !!process.env.CHECKPOINT_PREVIEW_SUPABASE_REF &&
@@ -30,5 +30,18 @@ console.log(
     payoutSandbox: process.env.CASHFREE_PAYOUTS_ENV === "sandbox",
     payoutExecutionEnabled: process.env.CASHFREE_PAYOUTS_ENABLED === "true",
     isolatedPreviewReferenceMatches: isolated,
+    ...(expectedReference
+      ? {
+          expectedProjectReferenceMatches:
+            isolated &&
+            process.env.CHECKPOINT_PREVIEW_SUPABASE_REF === expectedReference,
+        }
+      : {}),
   }),
 );
+if (
+  expectedReference &&
+  (!isolated ||
+    process.env.CHECKPOINT_PREVIEW_SUPABASE_REF !== expectedReference)
+)
+  process.exitCode = 1;

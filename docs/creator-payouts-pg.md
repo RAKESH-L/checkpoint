@@ -109,7 +109,7 @@ held balances automatically; Sandbox initiation is an explicit admin action.
 
 New names: `CHECKPOINT_PREVIEW_SUPABASE_REF`, `CASHFREE_PAYOUTS_ENV`,
 `CASHFREE_PAYOUTS_ENABLED`, `CASHFREE_PAYOUTS_CLIENT_ID`,
-`CASHFREE_PAYOUTS_CLIENT_SECRET`, `CASHFREE_PAYOUTS_WEBHOOK_SECRET`, and optional
+`CASHFREE_PAYOUTS_CLIENT_SECRET`, and optional
 `CASHFREE_PAYOUTS_PUBLIC_KEY` for dynamic-IP RSA request signing.
 
 Existing dependencies: `NEXT_PUBLIC_SUPABASE_URL`,
@@ -118,7 +118,8 @@ Existing dependencies: `NEXT_PUBLIC_SUPABASE_URL`,
 `CASHFREE_PRODUCTION_ENABLED`, and Vercel's `VERCEL_ENV`.
 
 Payout client credentials are separate from PG credentials. Webhook verification
-uses the oldest active Payouts secret; configure that as the Payouts webhook secret.
+uses the oldest active Payouts client secret. Configure the oldest active Sandbox
+credential pair as the Payouts client ID/secret; no independent webhook secret is required.
 Never put secrets in NEXT_PUBLIC variables, commits, screenshots or reports.
 `node scripts/check-payout-config.mjs` reports names/presence and gates only.
 
@@ -127,7 +128,7 @@ Never put secrets in NEXT_PUBLIC variables, commits, screenshots or reports.
 - [Standard transfer V2](https://www.cashfree.com/docs/api-reference/payouts/v2/transfers-v2/standard-transfer-v2)
 - [Get transfer status V2](https://www.cashfree.com/docs/api-reference/payouts/v2/transfers-v2/get-transfer-status-v2)
 - [Create beneficiary V2](https://www.cashfree.com/docs/api-reference/payouts/v2/beneficiary-v2/create-beneficiary-v2)
-- [Payout webhooks](https://www.cashfree.com/docs/api-reference/payouts/webhooks/webhooks-v2)
+- [Payout webhooks](https://www.cashfree.com/docs/api-reference/payouts/v2/webhooks/webhooks-v2)
 - [Payout lifecycle](https://www.cashfree.com/docs/payouts/payouts/make-payouts/lifecycle)
 - [Request signatures](https://www.cashfree.com/docs/payouts/payouts/integrations/payouts-2fa)
 - [PG refunds](https://www.cashfree.com/docs/api-reference/payments/latest/refunds/get-all-refunds-for-an-order)
@@ -155,7 +156,7 @@ Preview database reference configured. Its Supabase URL exactly matches that
 reference. The stable workspace and all Production systems remain untouched.
 Migration 009 has **not** been applied remotely: no authenticated Supabase browser
 or CLI session was available. Deployment alone does not establish database readiness.
-Payout client ID, client secret and webhook secret remain unconfigured. Existing
+Payout client ID and client secret remain unconfigured. Existing
 Vercel secret variables are not downloaded by `env pull`; local absence of the
 Supabase service key does not mean it is missing from the remote Preview environment.
 

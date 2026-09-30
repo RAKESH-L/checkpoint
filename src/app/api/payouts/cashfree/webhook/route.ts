@@ -20,11 +20,15 @@ export async function POST(request: Request) {
         raw,
         request.headers.get("x-webhook-timestamp"),
         request.headers.get("x-webhook-signature"),
-        config.webhookSecret,
+        config.clientSecret,
       )
     )
       throw new PaymentError(401, "Invalid webhook signature.");
     const event = JSON.parse(raw.toString("utf8"));
+    // Cashfree sends this signed event during Test & Add Webhook.
+    // It has no transfer identity and must never mutate the financial ledger.
+    if (event.type === "LOW_BALANCE_ALERT")
+      return paymentJson({ received: true });
     if (
       ![
         "TRANSFER_ACKNOWLEDGED",

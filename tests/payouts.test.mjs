@@ -14,7 +14,6 @@ function configured(t) {
     CASHFREE_PAYOUTS_ENABLED: "true",
     CASHFREE_PAYOUTS_CLIENT_ID: "fixture-client",
     CASHFREE_PAYOUTS_CLIENT_SECRET: "fixture-secret",
-    CASHFREE_PAYOUTS_WEBHOOK_SECRET: "fixture-oldest-secret",
     CHECKPOINT_PREVIEW_SUPABASE_REF: "fixture-preview",
     NEXT_PUBLIC_SUPABASE_URL: "https://fixture-preview.supabase.co",
     SUPABASE_SERVICE_ROLE_KEY: "fixture-service",
@@ -57,7 +56,6 @@ test("payout gates fail closed for Production, missing configuration and wrong d
     ["CASHFREE_PAYOUTS_ENABLED", "false"],
     ["NEXT_PUBLIC_SUPABASE_URL", "https://wrong-project.supabase.co"],
     ["CASHFREE_PAYOUTS_CLIENT_SECRET", ""],
-    ["CASHFREE_PAYOUTS_WEBHOOK_SECRET", ""],
   ]) {
     const before = process.env[key];
     process.env[key] = value;
@@ -190,11 +188,7 @@ test("timeout and process restart cannot resubmit an uncertain transfer", async 
   assert.equal(calls, 1);
 });
 
-function signedRequest(
-  body,
-  secret = "fixture-oldest-secret",
-  signatureOverride,
-) {
+function signedRequest(body, secret = "fixture-secret", signatureOverride) {
   const raw = typeof body === "string" ? body : JSON.stringify(body);
   const timestamp = "1800000000000";
   const signature =
@@ -211,7 +205,7 @@ function signedRequest(
     body: raw,
   });
 }
-test("payout webhook requires its own oldest secret and rejects tampering before database access", async (t) => {
+test("payout webhook uses the Payouts client secret and rejects tampering before database access", async (t) => {
   configured(t);
   let recorded = 0;
   globalThis.payoutRouteFixture = {
@@ -256,8 +250,29 @@ test("payout webhook requires its own oldest secret and rejects tampering before
     401,
   );
   assert.equal(recorded, 0);
-  assert.equal((await route.POST(signedRequest(event))).status, 200);
+  assert.equal(
+    (await route.POST(signedRequest({ type: "LOW_BALANCE_ALERT", data: {} })))
+      .status,
+    200,
+  );
+  assert.equal(recorded, 0);
+  const spaced = JSON.stringify(event, null, 2);
+  assert.equal((await route.POST(signedRequest(spaced))).status, 200);
   assert.equal(recorded, 1);
+  const tampered = signedRequest(event);
+  const altered = new Request(tampered.url, {
+    method: "POST",
+    headers: tampered.headers,
+    body: spaced,
+  });
+  assert.equal((await route.POST(altered)).status, 401);
+  for (const header of ["x-webhook-signature", "x-webhook-timestamp"]) {
+    const missing = signedRequest(event);
+    missing.headers.delete(header);
+    assert.equal((await route.POST(missing)).status, 401);
+  }
+  assert.equal((await route.POST(signedRequest(event))).status, 200);
+  assert.equal(recorded, 2);
   assert.equal(
     (await route.POST(signedRequest({ ...event, type: "UNKNOWN" }))).status,
     400,

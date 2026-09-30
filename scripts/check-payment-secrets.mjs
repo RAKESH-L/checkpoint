@@ -8,7 +8,6 @@ const names = [
   "SUPABASE_SERVICE_ROLE_KEY",
   "CASHFREE_PAYOUTS_CLIENT_ID",
   "CASHFREE_PAYOUTS_CLIENT_SECRET",
-  "CASHFREE_PAYOUTS_WEBHOOK_SECRET",
   "CASHFREE_PAYOUTS_PUBLIC_KEY",
 ];
 const configured = names.filter((name) => process.env[name]);
