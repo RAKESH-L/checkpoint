@@ -1,7 +1,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { createServiceClient } from "@/utils/supabase/service";
-import { payoutConfig } from "./config";
+import { payoutConfig, payoutReconciliationConfig } from "./config";
 import {
   cashfreePayoutProvider,
   verifyTransfer,
@@ -80,7 +80,7 @@ export async function executeSandboxEarning(id: string) {
   return !!payout;
 }
 export async function reconcilePayout(id: string) {
-  payoutConfig();
+  payoutReconciliationConfig();
   const db = createServiceClient();
   const { data, error } = await db
     .from("creator_payouts")

@@ -288,8 +288,15 @@ must be coordinated, not used casually to erase financial history.
 Additional risks: DDL locks and backfill duration on real data; FK restrictions on
 deleting financial actors/orders; unknown target default ACLs; no live Sandbox
 contract verification; sticky financial review flags require future settlement
-operations; unsupported non-transfer webhook subscriptions are rejected; webhook
-handling shares the execution-enabled gate (disabling it also stops ingestion, so
-pending transfers would require status reconciliation after re-enabling); credential
+operations; unsupported non-transfer webhook subscriptions are rejected; credential
 rotation must retain the documented oldest-active-secret behavior. No policies or
 credentials should be enabled merely because this review is complete.
+
+Execution-gate correction: `CASHFREE_PAYOUTS_ENABLED` now gates outgoing transfers
+and onboarding mutations only. Authenticated webhook ingestion and provider status
+queries use the separate reconciliation configuration check, retaining Sandbox,
+credential, Preview database and non-Production requirements. Turning execution off
+does not stop evidence processing for existing payouts. No new variable or migration
+change was needed. Regression tests exercise disabled submission, valid/invalid and
+duplicate signed events, read-only provider reconciliation, success and reversal
+non-regression against the actual SQL RPCs in local PGlite.

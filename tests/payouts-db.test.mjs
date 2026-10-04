@@ -221,7 +221,8 @@ test("creator finance: verified obligations, policy, authorization and atomic cl
       assert.equal(reservations.filter(Boolean).length, 1);
       const p = reservations.find(Boolean);
       const service = await loadModule("src/lib/payouts/service.ts", {
-        "./config": "export function payoutConfig(){return {}}",
+        "./config":
+          "export function payoutConfig(){return {}}; export const payoutReconciliationConfig=payoutConfig",
         "@/utils/supabase/service":
           "export function createServiceClient(){throw Error('Not used')}",
       });

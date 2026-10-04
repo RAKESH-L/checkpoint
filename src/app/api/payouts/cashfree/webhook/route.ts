@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { payoutConfig } from "@/lib/payouts/config";
+import { payoutReconciliationConfig } from "@/lib/payouts/config";
 import { verifyWebhook } from "@/lib/payments/signature";
 import {
   limitedBody,
@@ -13,7 +13,7 @@ import type { Payout } from "@/lib/payouts/provider";
 export const runtime = "nodejs";
 export async function POST(request: Request) {
   try {
-    const config = payoutConfig();
+    const config = payoutReconciliationConfig();
     const raw = await limitedBody(request, 65536);
     if (
       !verifyWebhook(

@@ -60,8 +60,139 @@ test("payout gates fail closed for Production, missing configuration and wrong d
     const before = process.env[key];
     process.env[key] = value;
     assert.throws(config.payoutConfig);
+    if (key === "CASHFREE_PAYOUTS_ENABLED")
+      assert.doesNotThrow(config.payoutReconciliationConfig);
+    else assert.throws(config.payoutReconciliationConfig);
     process.env[key] = before;
   }
+});
+
+test("execution stop blocks transfers but existing payouts reconcile through authenticated idempotent webhooks and status queries", async (t) => {
+  configured(t);
+  const f = await payoutDatabase(t);
+  await f.policy();
+  await f.method();
+  await f.beneficiary();
+  const o = await f.order();
+  await f.verify(o);
+  const p = await f.reserve(await f.earning(o));
+  const db = {
+    ...f.rpc,
+    from() {
+      const filters = [];
+      return {
+        select() {
+          return this;
+        },
+        eq(key, value) {
+          filters.push([key, value]);
+          return this;
+        },
+        async single() {
+          const current = await f.scalar(
+            "select to_jsonb(p) value from creator_payouts p where id=$1",
+            [p.id],
+          );
+          return {
+            data: filters.every(([key, value]) => current[key] === value)
+              ? current
+              : null,
+            error: null,
+          };
+        },
+      };
+    },
+  };
+  globalThis.stoppedPayoutFixture = db;
+  const originalFetch = globalThis.fetch;
+  t.after(() => {
+    delete globalThis.stoppedPayoutFixture;
+    globalThis.fetch = originalFetch;
+  });
+  const stubs = {
+    "@/utils/supabase/service":
+      "export const createServiceClient=()=>globalThis.stoppedPayoutFixture",
+  };
+  const service = await loadModule("src/lib/payouts/service.ts", stubs);
+  const route = await loadModule(
+    "src/app/api/payouts/cashfree/webhook/route.ts",
+    stubs,
+  );
+  process.env.CASHFREE_PAYOUTS_ENABLED = "false";
+  let requests = 0;
+  const evidence = {
+    ...result,
+    transfer_id: p.transfer_reference,
+    beneficiary_details: { beneficiary_id: p.beneficiary_reference },
+  };
+  globalThis.fetch = async (url, init) => {
+    requests++;
+    assert.equal(init.method, "GET");
+    assert.equal(
+      url,
+      "https://sandbox.cashfree.com/payout/transfers?transfer_id=" +
+        p.transfer_reference,
+    );
+    return Response.json(evidence);
+  };
+  await assert.rejects(service.executeSandboxEarning(p.earning_id));
+  await assert.rejects(service.submitReservedPayout(db, p.id));
+  await assert.rejects(provider.cashfreePayoutProvider.transfer(p));
+  assert.equal(requests, 0);
+  assert.equal(
+    await f.scalar("select status value from creator_payouts where id=$1", [
+      p.id,
+    ]),
+    "reserved",
+  );
+  // Model an already-submitted payout from before the operator stopped execution.
+  await f.scalar("select claim_creator_payout($1) value", [p.id]);
+  await service.reconcilePayout(p.id);
+  assert.equal(requests, 1);
+  const status = () =>
+    f.scalar("select status value from creator_payouts where id=$1", [p.id]);
+  assert.equal(await status(), "processing");
+  const event = {
+    type: "TRANSFER_ACKNOWLEDGED",
+    data: { ...evidence, status: "SUCCESS", status_code: "COMPLETED" },
+  };
+  assert.equal((await route.POST(signedRequest(event, "invalid"))).status, 401);
+  assert.equal(await status(), "processing");
+  assert.equal((await route.POST(signedRequest(event))).status, 200);
+  const count = () =>
+    f.scalar(
+      "select count(*) value from creator_financial_events where payout_id=$1",
+      [p.id],
+    );
+  const once = await count();
+  assert.equal((await route.POST(signedRequest(event))).status, 200);
+  assert.equal(await count(), once);
+  assert.equal(await status(), "succeeded");
+  await service.reconcilePayout(p.id); // Older processing evidence cannot regress success.
+  assert.equal(await status(), "succeeded");
+  const failure = {
+    type: "TRANSFER_FAILED",
+    data: { ...evidence, status: "FAILED", status_code: "IMPS_MODE_FAIL" },
+  };
+  assert.equal((await route.POST(signedRequest(failure))).status, 200);
+  assert.equal(await status(), "succeeded");
+  const reversal = {
+    type: "TRANSFER_REVERSED",
+    data: {
+      ...evidence,
+      status: "REVERSED",
+      status_code: "INVALID_ACCOUNT_FAIL",
+    },
+  };
+  assert.equal((await route.POST(signedRequest(reversal))).status, 200);
+  assert.equal(await status(), "reversed");
+  assert.equal((await route.POST(signedRequest(event))).status, 200);
+  assert.equal(await status(), "reversed");
+  assert.equal(
+    (await route.POST(signedRequest({ type: "LOW_BALANCE_ALERT", data: {} })))
+      .status,
+    200,
+  );
 });
 test("beneficiary input rejects financial authority fields and never accepts browser creator identity", () => {
   const form = () => {

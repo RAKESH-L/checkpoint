@@ -17,19 +17,26 @@ export function payoutConfigStatus() {
   } catch {
     /* Disabled until configured. */
   }
-  const enabled =
+  const configured =
     missing.length === 0 &&
     isolated &&
     process.env.CASHFREE_PAYOUTS_ENV === "sandbox" &&
     process.env.CASHFREE_ENV === "sandbox" &&
-    process.env.CASHFREE_PAYOUTS_ENABLED === "true" &&
     process.env.VERCEL_ENV !== "production";
-  return { enabled, missing, isolated };
+  const enabled = configured && process.env.CASHFREE_PAYOUTS_ENABLED === "true";
+  return { enabled, configured, missing, isolated };
 }
 
 export function payoutConfig() {
   if (!payoutConfigStatus().enabled)
-    throw new Error("Sandbox payouts are not configured.");
+    throw new Error("Sandbox payout execution is disabled or unconfigured.");
+  return payoutReconciliationConfig();
+}
+
+// Receiving evidence and querying existing transfers must survive an execution stop.
+export function payoutReconciliationConfig() {
+  if (!payoutConfigStatus().configured)
+    throw new Error("Sandbox payout reconciliation is not configured.");
   return {
     baseUrl: "https://sandbox.cashfree.com/payout",
     apiVersion: "2024-01-01",

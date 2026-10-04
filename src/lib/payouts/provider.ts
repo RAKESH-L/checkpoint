@@ -1,6 +1,6 @@
 import "server-only";
 import { constants, publicEncrypt } from "node:crypto";
-import { payoutConfig } from "./config";
+import { payoutConfig, payoutReconciliationConfig } from "./config";
 import { minorUnits } from "./validation";
 
 export type Payout = {
@@ -34,7 +34,8 @@ export interface PayoutProvider {
 }
 
 async function request<T>(path: string, body?: unknown): Promise<T> {
-  const config = payoutConfig();
+  // Every provider mutation remains gated, including direct transfer-client calls.
+  const config = body ? payoutConfig() : payoutReconciliationConfig();
   const signature = config.publicKey
     ? publicEncrypt(
         {
