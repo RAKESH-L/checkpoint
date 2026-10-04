@@ -97,7 +97,9 @@ about Cashfree's status vocabulary.
 All money mutations use restricted SECURITY DEFINER RPCs with an empty search path.
 Browser roles can read their own financial records (or admin records), not directly
 write ledger, transfer or provider fields. Admin and creator actions recheck auth.
-Amounts, recipients, commission and provider statuses are not browser inputs.
+Creators cannot supply financial amounts, recipients, commission or provider statuses.
+Admins may submit commission/hold policy through the validated, authorized policy RPC;
+payout amounts and destinations always come from stored server-side records.
 Bank details are sent server-to-server during onboarding; only masked last four
 characters and provider references are stored locally. Raw provider payloads and
 credentials are not logged.
@@ -163,9 +165,14 @@ present in that audit process, so it is not a credential-value scan of remote se
 The branch-specific Preview has Sandbox mode, execution disabled, and the supplied
 Preview database reference configured. Its Supabase URL exactly matches that
 reference. The stable workspace and all Production systems remain untouched.
-Migration 009 has **not** been applied remotely: no authenticated Supabase browser
-or CLI session was available. Deployment alone does not establish database readiness.
-Payout client ID and client secret remain unconfigured. Existing
+The owner subsequently confirmed migrations **009 and 010 applied only to Preview**,
+with the new commission fields present. The owner also confirmed a Sandbox sale of
+INR 39 under fixed INR 1 commission: gross 3900, platform 100 and creator 3800 paise;
+the INR 38 transfer reached succeeded / SUCCESS / COMPLETED, the creator's available
+balance became zero, and the note appeared in My Library. Execution was then explicitly
+disabled and Preview redeployed. These are owner-reported manual results, not remote
+checks repeated during the final review. Percentage manual testing is postponed.
+Existing
 Vercel secret variables are not downloaded by `env pull`; local absence of the
 Supabase service key does not mean it is missing from the remote Preview environment.
 
@@ -182,13 +189,12 @@ and unsigned callback rejection.
 PGlite serializes SQL operations: Promise.all tests establish idempotent behavior
 and worker orchestration, **not independent PostgreSQL-session lock contention**.
 Real concurrent-session validation remains a required Preview gate. Real Cashfree
-Sandbox end-to-end verification is **BLOCKED** until Sandbox account enablement,
-Payouts credentials, webhook configuration and provider authorization are available.
-No real Payouts request has been made during implementation.
+Sandbox fixed-commission end-to-end verification was subsequently completed by the
+owner as recorded above. No provider request is part of the final local review.
 
-Preview migration 009 must be applied only after checking the exact named
-`checkpoint-preview` database and its existing 008 baseline. Do not run the fresh
-bootstrap against an occupied database. Do not apply 009 to Production. Validate
+Do not rerun the already-applied Preview migrations. Do not run the fresh
+bootstrap against an occupied database. Production application requires separate
+authorization, backup, baseline and target verification. Validate
 two independent sessions reserving the same fixture, a single submission claim,
 refund/reservation overlap, and payment/webhook overlap before enabling execution.
 Use disposable synthetic fixtures and a mocked provider until Sandbox is authorized.
@@ -201,6 +207,35 @@ RLS and admins, while the Phase 1 creator UI continues to require approved statu
 Admin lists show latest 100 rows; creator history latest 50; creator totals aggregate
 in PostgreSQL without REST pagination truncation. Production launch requires its own
 legal, accounting, policy, provider and operational review.
+
+## Execution stop, incident response and later rollout
+
+Keep `CASHFREE_PAYOUTS_ENABLED=false` normally. A future explicitly authorized Sandbox
+test may enable it only for the verified Preview project after migration, policy,
+terms, beneficiary and independent-session concurrency checks. Restore it to false
+after the test and redeploy Preview so new processes use the disabled setting.
+Never change the existing PG Production gate merely to control payouts: payout
+Production execution is independently unsupported by this implementation.
+
+Stopping execution does not cancel requests already sent or terminate older running
+processes. Apply an admin hold to affected earnings where appropriate, retain valid
+webhook credentials/configuration, and reconcile existing deterministic references.
+Never blindly resubmit unknown transfers or recreate beneficiaries during an incident.
+Preserve completed transfer amounts, destinations, earnings and adjustment history.
+Sticky reconciliation flags need a separately reviewed settlement operation.
+
+For a separately authorized Production rollout with payouts still off: verify the
+existing 001–008 baseline and backup/recovery point, review DDL locks and historical
+backfill, apply 009 then 010 once, verify RLS/counts/entitlements, then deploy compatible
+application code. A main merge may auto-deploy through Vercel; coordinate that ordering
+before merging. Do not copy Preview credentials, references or policy into Production.
+Production payout activation needs a separate implementation/review, not a flag flip.
+
+Prefer forward fixes after schema commit. An application rollback must remain
+compatible with fixed snapshots; never restore percentage-only calculation functions
+over fixed earnings. Restoring a database backup can lose intervening payments and
+requires an approved reconciliation plan. Disabling the capture trigger likewise
+requires an explicit repair/backfill plan. No destructive down migration is provided.
 
 ## Files
 

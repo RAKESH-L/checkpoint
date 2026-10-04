@@ -1,9 +1,11 @@
 # Migration 010: commission modes
 
-Pending explicit authorization for **checkpoint-preview**, project reference
-`xxmuayqfqnxewvkulsya`. Do not apply to Production. Migration 009 is unchanged.
-The updated admin policy page requires 010 before Preview testing; a feature push
-may automatically build a Preview, but does not apply this migration.
+The owner confirmed this migration and 009 were applied to **checkpoint-preview**,
+project reference `xxmuayqfqnxewvkulsya`, and fixed-commission Sandbox end-to-end
+testing succeeded. This final review does not repeat remote verification. Do not rerun
+either migration on Preview or apply anything to Production without separate approval.
+Both applied migration files remain unchanged. A feature push may automatically build
+a Preview, but does not apply migrations.
 
 ## Objects and safety
 
@@ -74,7 +76,8 @@ verification. Never use a bulk migration push or fresh-project bootstrap. A fail
 before COMMIT rolls back all changes; verify state before retrying. After success,
 prefer a forward corrective migration. Do not revert to percentage-only functions or
 drop snapshots after fixed earnings exist. Preserve financial history. Keep execution
-disabled throughout. Remote application and provider integration remain untested here.
+disabled throughout this review. Owner-reported remote results are recorded in the
+[Phase 2 guide](creator-payouts-pg.md); manual percentage testing remains postponed.
 
 Local validation: 69 unit tests, 85 database tests and 8 desktop/mobile payout UI
 tests passed. Typecheck, lint, build, changed-file formatting and diff whitespace

@@ -1,4 +1,9 @@
-# Migration 009 review — not applied
+# Migration 009 review — historical pre-application report
+
+Current status: the owner subsequently confirmed 009 and 010 applied only to
+checkpoint-preview. Do not rerun this migration there. The inventory below records
+the original pre-application review; see [current Phase 2 status](creator-payouts-pg.md)
+for later manual Sandbox results and the incident procedure. Applied SQL is unchanged.
 
 Review date: 2026-09-30. Only permitted target: `checkpoint-preview`, reference
 `xxmuayqfqnxewvkulsya`. No database migration, Production change, merge or payment
