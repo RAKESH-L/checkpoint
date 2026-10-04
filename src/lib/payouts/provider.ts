@@ -34,8 +34,8 @@ export interface PayoutProvider {
 }
 
 async function request<T>(path: string, body?: unknown): Promise<T> {
-  // Every provider mutation remains gated, including direct transfer-client calls.
-  const config = body ? payoutConfig() : payoutReconciliationConfig();
+  // Beneficiary setup and status queries do not move money.
+  const config = payoutReconciliationConfig();
   const signature = config.publicKey
     ? publicEncrypt(
         {
@@ -72,6 +72,7 @@ export const cashfreePayoutProvider: PayoutProvider = {
   getBeneficiary: (id) =>
     request("/beneficiary?beneficiary_id=" + encodeURIComponent(id)),
   transfer: (payout) => {
+    payoutConfig(); // Mandatory even when the transfer client is called directly.
     const minor = Number(payout.amount_minor);
     if (
       payout.environment !== "sandbox" ||

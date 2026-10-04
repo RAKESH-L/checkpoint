@@ -105,8 +105,7 @@ and the explicit Preview project reference. Production payout requests are unsup
 The SQL reservation itself also rejects Production earnings. No scheduler sends
 held balances automatically; Sandbox initiation is an explicit admin action.
 
-`CASHFREE_PAYOUTS_ENABLED` controls outgoing execution only (including onboarding
-mutations). Signed webhooks and read-only transfer status reconciliation remain
+`CASHFREE_PAYOUTS_ENABLED` controls outgoing transfer execution only. Beneficiary onboarding and verification do not require that flag. Signed webhooks and read-only transfer status reconciliation remain
 functional when it is false, provided the independent environment, credentials,
 Preview isolation and authorization checks pass. Disabling execution does not relax
 signature verification or financial state-transition rules.

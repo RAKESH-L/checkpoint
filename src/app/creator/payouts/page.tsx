@@ -102,7 +102,7 @@ export default async function CreatorPayoutsPage() {
           ? `${beneficiary.provider_status === "VERIFIED" ? "Ready" : "Needs verification / attention"} · ${beneficiary.masked_destination} · ${beneficiary.provider_status}`
           : "Not started"}
       </p>
-      <BeneficiaryForm enabled={payoutConfigStatus().enabled} />
+      <BeneficiaryForm enabled={payoutConfigStatus().configured} />
       <section className="panel">
         <h2 className="text-xl font-semibold">Recent earnings</h2>
         <p className="mt-2 text-sm text-slate-500">

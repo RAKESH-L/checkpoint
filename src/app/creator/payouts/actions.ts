@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { requireCreator } from "@/lib/creators";
 import { createServiceClient } from "@/utils/supabase/service";
-import { payoutConfig } from "@/lib/payouts/config";
+import { payoutReconciliationConfig } from "@/lib/payouts/config";
 import {
   beneficiaryInput,
   payoutMethod,
@@ -53,7 +53,7 @@ export async function onboardBeneficiary(
 ): Promise<ActionState> {
   const { user } = await requireCreator();
   try {
-    payoutConfig();
+    payoutReconciliationConfig();
     const input = beneficiaryInput(form);
     const db = createServiceClient();
     const b = await payoutRpc<{ id: string; provider_id: string }>(
@@ -101,7 +101,7 @@ export async function onboardBeneficiary(
 export async function refreshBeneficiary(): Promise<ActionState> {
   const { user } = await requireCreator();
   try {
-    payoutConfig();
+    payoutReconciliationConfig();
     const db = createServiceClient();
     const { data, error } = await db
       .from("creator_beneficiaries")

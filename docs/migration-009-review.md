@@ -293,7 +293,7 @@ rotation must retain the documented oldest-active-secret behavior. No policies o
 credentials should be enabled merely because this review is complete.
 
 Execution-gate correction: `CASHFREE_PAYOUTS_ENABLED` now gates outgoing transfers
-and onboarding mutations only. Authenticated webhook ingestion and provider status
+only; beneficiary onboarding and verification do not require that flag. Authenticated webhook ingestion and provider status
 queries use the separate reconciliation configuration check, retaining Sandbox,
 credential, Preview database and non-Production requirements. Turning execution off
 does not stop evidence processing for existing payouts. No new variable or migration

@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import { loadModule } from "./helpers/load-module.mjs";
-import { payoutDatabase } from "./helpers/payout-db.mjs";
+import { payoutDatabase, creator } from "./helpers/payout-db.mjs";
 
 const config = await loadModule("src/lib/payouts/config.ts");
 const validation = await loadModule("src/lib/payouts/validation.ts");
@@ -137,7 +137,7 @@ test("execution stop blocks transfers but existing payouts reconcile through aut
   };
   await assert.rejects(service.executeSandboxEarning(p.earning_id));
   await assert.rejects(service.submitReservedPayout(db, p.id));
-  await assert.rejects(provider.cashfreePayoutProvider.transfer(p));
+  assert.throws(() => provider.cashfreePayoutProvider.transfer(p));
   assert.equal(requests, 0);
   assert.equal(
     await f.scalar("select status value from creator_payouts where id=$1", [
@@ -319,6 +319,125 @@ test("timeout and process restart cannot resubmit an uncertain transfer", async 
   assert.equal(calls, 1);
 });
 
+test("beneficiary setup with execution off still enforces configuration, PG terms and masked storage", async (t) => {
+  configured(t);
+  process.env.CASHFREE_PAYOUTS_ENABLED = "false";
+  const f = await payoutDatabase(t);
+  const originalFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.beneficiaryActionFixture = {
+    ...f.rpc,
+    from() {
+      return {
+        select() {
+          return this;
+        },
+        eq() {
+          return this;
+        },
+        order() {
+          return this;
+        },
+        limit() {
+          return this;
+        },
+        async single() {
+          return {
+            data: await f.scalar(
+              "select to_jsonb(b) value from creator_beneficiaries b where creator_id=$1 order by created_at desc limit 1",
+              [creator],
+            ),
+            error: null,
+          };
+        },
+      };
+    },
+  };
+  t.after(() => {
+    globalThis.fetch = originalFetch;
+    delete globalThis.beneficiaryActionFixture;
+  });
+  globalThis.fetch = async (url, init) => {
+    calls++;
+    assert.ok(
+      url.startsWith("https://sandbox.cashfree.com/payout/beneficiary"),
+    );
+    if (init.method === "POST") {
+      const body = JSON.parse(init.body);
+      assert.equal(
+        body.beneficiary_instrument_details.bank_account_number,
+        "000011112222",
+      );
+      return Response.json({
+        beneficiary_id: body.beneficiary_id,
+        beneficiary_status: "VERIFIED",
+      });
+    }
+    assert.equal(init.method, "GET");
+    return Response.json({
+      beneficiary_id: new URL(url).searchParams.get("beneficiary_id"),
+      beneficiary_status: "VERIFIED",
+    });
+  };
+  const actions = await loadModule("src/app/creator/payouts/actions.ts", {
+    "@/lib/creators": `export async function requireCreator(){return {user:{id:'${creator}'}}}`,
+    "@/utils/supabase/service":
+      "export const createServiceClient=()=>globalThis.beneficiaryActionFixture",
+    "next/cache": "export function revalidatePath(){}",
+  });
+  const form = new FormData();
+  form.set("name", "Fixture Person");
+  form.set("account", "000011112222");
+  form.set("ifsc", "TEST0000001");
+  await f.method("easy_split");
+  assert.ok((await actions.onboardBeneficiary({}, form)).error);
+  await f.identity("postgres");
+  await f.db.query(
+    "update creator_payout_profiles set payout_method='pg_payouts' where creator_id=$1",
+    [creator],
+  );
+  await f.identity("service_role");
+  assert.ok((await actions.onboardBeneficiary({}, form)).error);
+  assert.equal(calls, 0); // PG chosen, but no PG terms accepted.
+  await f.method("pg_payouts");
+  for (const [key, value] of [
+    ["CASHFREE_PAYOUTS_CLIENT_ID", ""],
+    ["CASHFREE_PAYOUTS_CLIENT_SECRET", ""],
+    ["CASHFREE_PAYOUTS_ENV", "production"],
+    ["CASHFREE_ENV", "production"],
+    ["VERCEL_ENV", "production"],
+    ["NEXT_PUBLIC_SUPABASE_URL", "https://wrong-preview.supabase.co"],
+  ]) {
+    const before = process.env[key];
+    process.env[key] = value;
+    assert.ok((await actions.onboardBeneficiary({}, form)).error);
+    process.env[key] = before;
+  }
+  assert.equal(calls, 0);
+  assert.equal(
+    Number(await f.scalar("select count(*) value from creator_beneficiaries")),
+    0,
+  );
+  assert.ok((await actions.onboardBeneficiary({}, form)).success);
+  assert.equal(calls, 1);
+  assert.ok((await actions.refreshBeneficiary()).success);
+  assert.equal(calls, 2);
+  const stored = await f.scalar(
+    "select to_jsonb(b) value from creator_beneficiaries b where creator_id=$1",
+    [creator],
+  );
+  assert.equal(stored.masked_destination, "XXXX2222");
+  assert.equal(stored.provider_status, "VERIFIED");
+  assert.ok(!JSON.stringify(stored).includes("000011112222"));
+  assert.ok(!JSON.stringify(stored).includes("Fixture Person"));
+  assert.equal(
+    Number(await f.scalar("select count(*) value from creator_payouts")),
+    0,
+  );
+  assert.throws(() => provider.cashfreePayoutProvider.transfer(payout));
+  assert.equal(calls, 2);
+});
+
 function signedRequest(body, secret = "fixture-secret", signatureOverride) {
   const raw = typeof body === "string" ? body : JSON.stringify(body);
   const timestamp = "1800000000000";
@@ -491,7 +610,9 @@ test("refund reconciliation uses authoritative PG amount and excludes unverified
     service.reconcileCreatorRefunds({ ...order, environment: "production" }),
   );
 });
-test("creator and admin actions check authorization before any provider or financial operation", async () => {
+test("creator and admin actions check authorization before any provider or financial operation", async (t) => {
+  configured(t);
+  process.env.CASHFREE_PAYOUTS_ENABLED = "false";
   const deny =
     "export async function requireCreator(){throw Error('Forbidden')}";
   const creators = await loadModule("src/app/creator/payouts/actions.ts", {
