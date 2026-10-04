@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
 import { payoutConfig, requirePreviewFinance } from "@/lib/payouts/config";
 import { recordId } from "@/lib/payouts/validation";
+import { parseCommission, commissionSummary } from "@/lib/payouts/commission";
 import {
   executeSandboxEarning,
   reconcilePayout,
@@ -24,7 +25,7 @@ export async function manageCreatorPayout(
     const operation = form.get("operation");
     const allowed =
       operation === "policy"
-        ? ["operation", "commission", "hold"]
+        ? ["operation", "mode", "commission", "hold"]
         : ["operation", "id", "reason"];
     for (const key of form.keys())
       if (!key.startsWith("$ACTION_") && !allowed.includes(key))
@@ -37,11 +38,23 @@ export async function manageCreatorPayout(
           throw new Error("Invalid policy");
         return Number(value);
       };
-      const { error } = await supabase.rpc("set_creator_payout_policy", {
-        p_commission: integer("commission"),
-        p_hold: integer("hold"),
+      const commission = parseCommission(
+        form.get("mode"),
+        form.get("commission"),
+      );
+      const hold = integer("hold");
+      if (hold !== null && hold > 31536000) throw new Error("Invalid hold");
+      const { error } = await supabase.rpc("set_creator_payout_policy_v2", {
+        p_mode: commission.mode,
+        p_value: commission.value,
+        p_hold: hold,
       });
       if (error) throw new Error("Policy unavailable");
+      revalidatePath("/admin/payouts");
+      revalidatePath("/creator/payouts");
+      return {
+        success: `Policy saved. ${commissionSummary(commission.mode, commission.value)}`,
+      };
     } else {
       const id = recordId(form.get("id"));
       if (operation === "calculate") {

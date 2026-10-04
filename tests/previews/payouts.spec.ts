@@ -58,6 +58,13 @@ test("admin policy starts unset and does not offer arbitrary payout amounts", as
 }) => {
   await page.goto("/admin-payouts-test");
   await expect(page.getByLabel(/Platform commission/)).toHaveValue("");
+  await expect(page.getByLabel(/Platform commission/)).toBeDisabled();
+  await expect(
+    page.getByRole("radio", { name: "Fixed amount" }),
+  ).not.toBeChecked();
+  await expect(
+    page.getByRole("radio", { name: "Percentage", exact: true }),
+  ).not.toBeChecked();
   await expect(page.getByLabel(/Hold duration/)).toHaveValue("");
   await expect(page.getByLabel(/payout amount|beneficiary/i)).toHaveCount(0);
   expect(
@@ -65,4 +72,23 @@ test("admin policy starts unset and does not offer arbitrary payout amounts", as
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBeTruthy();
+});
+
+test("admin chooses rupees or normal percentages with an explicit summary", async ({
+  page,
+}) => {
+  await page.goto("/admin-payouts-test");
+  await page.getByRole("radio", { name: "Fixed amount" }).check();
+  await page.getByLabel("Platform commission amount (₹)").fill("1.50");
+  await expect(page.getByText(/Proposed policy:/)).toContainText(
+    "Fixed ₹1.5 per sale",
+  );
+  await page.getByRole("button", { name: "Save policy" }).click();
+  await expect(page.getByRole("status")).toContainText("Policy saved");
+  await page.getByRole("radio", { name: "Percentage", exact: true }).check();
+  await expect(page.getByLabel("Platform commission (%)")).toHaveValue("");
+  await page.getByLabel("Platform commission (%)").fill("12.5");
+  await expect(page.getByText(/Proposed policy:/)).toContainText(
+    "Creator receives 87.5%",
+  );
 });

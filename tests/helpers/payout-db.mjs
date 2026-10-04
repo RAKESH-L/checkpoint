@@ -5,7 +5,10 @@ import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
 export const admin = "00000000-0000-4000-8000-000000000001";
 export const creator = "00000000-0000-4000-8000-000000000002";
 export const other = "00000000-0000-4000-8000-000000000003";
-export async function payoutDatabase(t, { beforePhase2 = false } = {}) {
+export async function payoutDatabase(
+  t,
+  { beforePhase2 = false, throughMigration = Infinity } = {},
+) {
   const db = new PGlite({ extensions: { pg_trgm } });
   t.after(() => db.close());
   await db.exec(`create role anon; create role authenticated; create role service_role bypassrls;
@@ -23,7 +26,9 @@ export async function payoutDatabase(t, { beforePhase2 = false } = {}) {
     insert into auth.users values('${admin}'),('${creator}'),('${other}');`);
   for (const file of (await readdir("supabase/migrations"))
     .filter(
-      (f) => f.endsWith(".sql") && !(beforePhase2 && f.startsWith("009_")),
+      (f) =>
+        f.endsWith(".sql") &&
+        Number(f.slice(0, 3)) <= (beforePhase2 ? 8 : throughMigration),
     )
     .sort())
     await db.exec(await readFile("supabase/migrations/" + file, "utf8"));
@@ -49,7 +54,7 @@ export async function payoutDatabase(t, { beforePhase2 = false } = {}) {
   };
   const verify = (o, event = randomUUID()) =>
     scalar(
-      "select record_verified_payment($1,$2,$3,$4,$5,100,'INR','PAID',$6,'SUCCESS',$7) value",
+      "select record_verified_payment($1,$2,$3,$4,$5,$8,'INR','PAID',$6,'SUCCESS',$7) value",
       [
         o.id,
         o.environment,
@@ -58,6 +63,7 @@ export async function payoutDatabase(t, { beforePhase2 = false } = {}) {
         o.user_id,
         "payment_" + o.id,
         event,
+        o.amount,
       ],
     );
   const earning = (o) =>

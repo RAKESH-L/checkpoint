@@ -31,14 +31,18 @@ transaction; it does not replace payment verification.
 - `creator_financial_adjustments`: append-only, idempotent gross refund/reversal events.
 - `creator_financial_events`: policy, reconciliation, destination and transfer audit.
 
-Site settings hold nullable platform commission in basis points, a generated policy
-version, and nullable hold seconds. There are **no commission or hold defaults**.
+Migration 010 extends site settings and earning snapshots with fixed/percentage mode
+and fixed commission in integer paise. Admin enters rupees or normal percentages;
+the server converts percentages to basis points. See [migration 010 review](migration-010-review.md)
+before applying it to Preview. Settings also hold a generated policy version and
+nullable hold seconds. There are **no commission or hold defaults**.
 Unconfigured verified sales become `calculation_pending`; customer purchases remain
 valid. Historical verified creator sales are imported pending explicit policy review.
 An admin must supply a reason to calculate a previously uncalculated obligation.
 Calculated history is never recomputed when policy changes.
 
-Platform minor units are floor(gross × commission basis points / 10000); the creator
+Percentage platform minor units are floor(gross × commission basis points / 10000).
+Fixed platform minor units are min(gross, snapshotted fixed commission); the creator
 receives the remainder. Refunds retain original sale values. Remaining shares use
 the original commission and cumulative refunded gross, making rounding independent
 of event arrival order. A refund for another payment attempt does not reduce this

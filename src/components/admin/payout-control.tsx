@@ -1,5 +1,11 @@
 "use client";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
+import {
+  commissionSummary,
+  commissionInput,
+  parseCommission,
+  type CommissionMode,
+} from "@/lib/payouts/commission";
 import { manageCreatorPayout } from "@/app/admin/payouts/actions";
 export function PayoutControl({
   operation,
@@ -37,34 +43,80 @@ export function PayoutControl({
   );
 }
 export function PayoutPolicyForm({
+  mode,
   commission,
+  fixedMinor,
   hold,
 }: {
+  mode: CommissionMode | null;
   commission: number | null;
+  fixedMinor: number | null;
   hold: number | null;
 }) {
   const [state, action, pending] = useActionState(manageCreatorPayout, {});
+  const [selected, setSelected] = useState<CommissionMode | null>(mode);
+  const initial = mode === "fixed" ? fixedMinor : commission;
+  const [amount, setAmount] = useState(
+    initial === null ? "" : commissionInput(initial),
+  );
+  let summary = "Choose a commission type and enter its value.";
+  try {
+    const parsed = parseCommission(selected, amount);
+    summary = commissionSummary(parsed.mode, parsed.value);
+  } catch {
+    /* Incomplete input has no implied policy. */
+  }
   return (
     <form action={action} className="panel space-y-4">
       <input type="hidden" name="operation" value="policy" />
       <h2 className="text-xl font-semibold">Sandbox policy</h2>
       <p className="text-sm text-slate-600">
-        No default split or delay. Blank values block calculation or
-        eligibility. Saving creates an audited policy version; previously
-        calculated sales keep their original split.
+        No default commission or delay. A blank hold blocks payout eligibility.
+        Saving creates an audited policy version; previously calculated sales
+        keep their original split.
       </p>
+      <p className="text-sm">
+        Saved policy: {commissionSummary(mode, initial)}
+      </p>
+      <fieldset className="space-y-2">
+        <legend className="field-label">Commission type</legend>
+        {(["fixed", "percentage"] as const).map((value) => (
+          <label className="mr-4 inline-flex items-center gap-2" key={value}>
+            <input
+              type="radio"
+              name="mode"
+              value={value}
+              required
+              checked={selected === value}
+              onChange={() => {
+                setSelected(value);
+                setAmount("");
+              }}
+            />
+            {value === "fixed" ? "Fixed amount" : "Percentage"}
+          </label>
+        ))}
+      </fieldset>
       <label className="field-label">
-        Platform commission (basis points; 100 = 1%)
+        {selected === "fixed"
+          ? "Platform commission amount (₹)"
+          : "Platform commission (%)"}
         <input
           className="field mt-2"
           name="commission"
           type="number"
           min={0}
-          max={10000}
-          step={1}
-          defaultValue={commission ?? ""}
+          max={selected === "percentage" ? 100 : undefined}
+          step="0.01"
+          required
+          disabled={selected === null}
+          value={amount}
+          onChange={(event) => setAmount(event.target.value)}
         />
       </label>
+      <p aria-live="polite" className="text-sm">
+        Proposed policy: {summary}
+      </p>
       <label className="field-label">
         Hold duration (seconds)
         <input

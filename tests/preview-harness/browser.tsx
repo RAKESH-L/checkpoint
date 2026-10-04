@@ -113,7 +113,12 @@ createRoot(document.getElementById("root")!).render(
       </main>
     ) : location.pathname === "/admin-payouts-test" ? (
       <main className="mx-auto max-w-2xl p-4">
-        <PayoutPolicyForm commission={null} hold={null} />
+        <PayoutPolicyForm
+          mode={null}
+          fixedMinor={null}
+          commission={null}
+          hold={null}
+        />
       </main>
     ) : location.pathname === "/creator-profile-test" ? (
       <main className="mx-auto max-w-4xl p-5">

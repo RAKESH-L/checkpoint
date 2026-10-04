@@ -1,5 +1,6 @@
 import { requireAdmin } from "@/lib/auth";
 import { payoutConfigStatus } from "@/lib/payouts/config";
+import { commissionSummary } from "@/lib/payouts/commission";
 import {
   PayoutControl,
   PayoutPolicyForm,
@@ -14,7 +15,7 @@ export default async function AdminPayouts() {
     supabase
       .from("site_settings")
       .select(
-        "creator_commission_bps,creator_hold_seconds,creator_policy_version",
+        "creator_commission_mode,creator_commission_fixed_minor,creator_commission_bps,creator_hold_seconds,creator_policy_version",
       )
       .eq("id", 1)
       .single(),
@@ -53,8 +54,8 @@ export default async function AdminPayouts() {
   if (results.some((r) => r.error || !r.data))
     return (
       <div className="panel">
-        Payout records unavailable. Confirm migration 009 is installed on
-        Preview.
+        Payout records unavailable. Confirm migrations 009 and 010 are installed
+        on Preview.
       </div>
     );
   const [
@@ -86,6 +87,8 @@ export default async function AdminPayouts() {
         </p>
       </div>
       <PayoutPolicyForm
+        mode={settings.data!.creator_commission_mode}
+        fixedMinor={settings.data!.creator_commission_fixed_minor}
         commission={settings.data!.creator_commission_bps}
         hold={settings.data!.creator_hold_seconds}
       />
@@ -137,7 +140,12 @@ export default async function AdminPayouts() {
             </p>
             <p className="text-xs">
               Policy {e.policy_version || "Missing"} ·{" "}
-              {e.commission_bps ?? "Unset"} bps
+              {commissionSummary(
+                e.commission_mode,
+                e.commission_mode === "fixed"
+                  ? e.commission_fixed_minor
+                  : e.commission_bps,
+              )}
             </p>
             {e.creator_minor === null && (
               <PayoutControl
