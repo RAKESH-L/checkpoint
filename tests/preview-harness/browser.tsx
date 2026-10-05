@@ -2,6 +2,11 @@ import { AccountNavigationProvider } from "@/components/auth/account-navigation-
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { CreatorProfileForm } from "@/components/creators/profile-form";
+import {
+  BeneficiaryForm,
+  PayoutMethodCard,
+} from "@/components/creators/payout-forms";
+import { PayoutPolicyForm } from "@/components/admin/payout-control";
 import { ReviewForm } from "@/components/creators/review-form";
 import { NoteCard } from "@/components/notes/note-card";
 import { PurchaseButton } from "@/components/notes/purchase-button";
@@ -95,6 +100,26 @@ createRoot(document.getElementById("root")!).render(
         <main className="min-h-40">Navigation fixture</main>
         <Footer />
       </>
+    ) : location.pathname === "/creator-payouts-test" ? (
+      <main className="mx-auto max-w-6xl space-y-6 p-4">
+        <h1 className="text-3xl font-semibold">Earnings & payouts</h1>
+        <div className="grid gap-5 lg:grid-cols-2">
+          <PayoutMethodCard method="easy_split" selected={false} />
+          <PayoutMethodCard method="pg_payouts" selected={true} />
+        </div>
+        <BeneficiaryForm
+          enabled={new URLSearchParams(location.search).has("enabled")}
+        />
+      </main>
+    ) : location.pathname === "/admin-payouts-test" ? (
+      <main className="mx-auto max-w-2xl p-4">
+        <PayoutPolicyForm
+          mode={null}
+          fixedMinor={null}
+          commission={null}
+          hold={null}
+        />
+      </main>
     ) : location.pathname === "/creator-profile-test" ? (
       <main className="mx-auto max-w-4xl p-5">
         <h1 className="text-3xl font-semibold">Creator application</h1>

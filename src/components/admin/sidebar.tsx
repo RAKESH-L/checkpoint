@@ -15,6 +15,7 @@ export function AdminSidebar() {
         {[
           ["/admin", "Dashboard"],
           ["/admin/creators", "Creators"],
+          ["/admin/payouts", "Creator Payouts"],
           ["/admin/note-reviews", "Note Reviews"],
           ["/admin/notes", "Notes"],
           ["/admin/notes/new", "Add Note"],
