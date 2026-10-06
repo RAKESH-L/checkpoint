@@ -14,8 +14,8 @@ function configured(t) {
     CASHFREE_PAYOUTS_ENABLED: "true",
     CASHFREE_PAYOUTS_CLIENT_ID: "fixture-client",
     CASHFREE_PAYOUTS_CLIENT_SECRET: "fixture-secret",
-    CHECKPOINT_PREVIEW_SUPABASE_REF: "fixture-preview",
-    NEXT_PUBLIC_SUPABASE_URL: "https://fixture-preview.supabase.co",
+    CHECKPOINT_PREVIEW_SUPABASE_REF: "xxmuayqfqnxewvkulsya",
+    NEXT_PUBLIC_SUPABASE_URL: "https://xxmuayqfqnxewvkulsya.supabase.co",
     SUPABASE_SERVICE_ROLE_KEY: "fixture-service",
     VERCEL_ENV: "preview",
   };
@@ -135,7 +135,7 @@ test("execution stop blocks transfers but existing payouts reconcile through aut
     );
     return Response.json(evidence);
   };
-  await assert.rejects(service.executeSandboxEarning(p.earning_id));
+  await assert.rejects(service.executeCreatorEarning(p.earning_id));
   await assert.rejects(service.submitReservedPayout(db, p.id));
   assert.throws(() => provider.cashfreePayoutProvider.transfer(p));
   assert.equal(requests, 0);
@@ -541,7 +541,8 @@ test("refund webhook verifies raw signature and reconciles original payment befo
   const route = await loadModule(
     "src/app/api/payouts/cashfree/refunds/route.ts",
     {
-      "@/lib/payouts/config": "export function requirePreviewFinance(){}",
+      "@/lib/payouts/config":
+        "export function requireFinanceEnvironment(){return 'sandbox'}",
       "@/lib/payments/config":
         "export const cashfreeConfig=()=>({secret:'refund-fixture'})",
       "@/lib/payments/service":
@@ -582,7 +583,7 @@ test("refund reconciliation uses authoritative PG amount and excludes unverified
     delete globalThis.refundServiceFixture;
   });
   const service = await loadModule("src/lib/payouts/refunds.ts", {
-    "./config": "export function requirePreviewFinance(){}",
+    "./config": "export function requireFinanceEnvironment(){return 'sandbox'}",
     "@/lib/payments/config":
       "export const cashfreeConfig=()=>({mode:'sandbox'})",
     "@/lib/payments/provider":

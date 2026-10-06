@@ -2,7 +2,7 @@ import "server-only";
 import { createServiceClient } from "@/utils/supabase/service";
 import { providerRequest, type InternalOrder } from "@/lib/payments/provider";
 import { cashfreeConfig } from "@/lib/payments/config";
-import { requirePreviewFinance } from "./config";
+import { requireFinanceEnvironment } from "./config";
 import { minorUnits } from "./validation";
 import { payoutRpc } from "./service";
 
@@ -15,9 +15,12 @@ export type ProviderRefund = {
   refund_amount: number;
 };
 export async function reconcileCreatorRefunds(order: InternalOrder) {
-  requirePreviewFinance();
-  if (order.environment !== "sandbox" || cashfreeConfig().mode !== "sandbox")
-    throw new Error("Sandbox order required.");
+  const environment = requireFinanceEnvironment();
+  if (
+    order.environment !== environment ||
+    cashfreeConfig().mode !== environment
+  )
+    throw new Error("Matching payment environment required.");
   const refunds = await providerRequest<ProviderRefund[]>(
     "/orders/" + encodeURIComponent(order.merchant_order_id) + "/refunds",
   );
@@ -27,7 +30,7 @@ export async function reconcileCreatorRefunds(order: InternalOrder) {
     .from("creator_earnings")
     .select("cashfree_payment_id")
     .eq("order_id", order.id)
-    .eq("environment", "sandbox")
+    .eq("environment", environment)
     .maybeSingle();
   if (earningError) throw new Error("Earning reconciliation unavailable.");
   if (!earning) return; // Admin-managed notes have no creator obligation.
@@ -48,7 +51,7 @@ export async function reconcileCreatorRefunds(order: InternalOrder) {
       .from("payments")
       .select("cashfree_payment_id,status")
       .eq("order_id", order.id)
-      .eq("environment", "sandbox")
+      .eq("environment", environment)
       .eq("cashfree_payment_id", String(refund.cf_payment_id))
       .maybeSingle();
     if (error || !data || data.status !== "SUCCESS")
@@ -57,7 +60,7 @@ export async function reconcileCreatorRefunds(order: InternalOrder) {
       );
     await payoutRpc(db, "record_creator_adjustment", {
       p_order: order.id,
-      p_environment: "sandbox",
+      p_environment: environment,
       p_reference: String(refund.cf_refund_id),
       p_gross: minorUnits(refund.refund_amount),
       p_kind: "refund",

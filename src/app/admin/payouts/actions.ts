@@ -1,11 +1,11 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
-import { payoutConfig, requirePreviewFinance } from "@/lib/payouts/config";
+import { payoutConfig, requireFinanceEnvironment } from "@/lib/payouts/config";
 import { recordId } from "@/lib/payouts/validation";
 import { parseCommission, commissionSummary } from "@/lib/payouts/commission";
 import {
-  executeSandboxEarning,
+  executeCreatorEarning,
   reconcilePayout,
   submitReservedPayout,
 } from "@/lib/payouts/service";
@@ -21,7 +21,7 @@ export async function manageCreatorPayout(
 ): Promise<ActionState> {
   const { supabase } = await requireAdmin();
   try {
-    requirePreviewFinance();
+    const environment = requireFinanceEnvironment();
     const operation = form.get("operation");
     const allowed =
       operation === "policy"
@@ -77,11 +77,11 @@ export async function manageCreatorPayout(
           .from("creator_earnings")
           .select("order_id")
           .eq("id", id)
-          .eq("environment", "sandbox")
+          .eq("environment", environment)
           .single();
         if (earningError || !earning) throw new Error("Earning unavailable");
         await refreshOrder(earning.order_id);
-        if (!(await executeSandboxEarning(id)))
+        if (!(await executeCreatorEarning(id)))
           return {
             error:
               "No payout initiated. The earning is held or already reserved; inspect its status.",
@@ -94,7 +94,7 @@ export async function manageCreatorPayout(
           .from("creator_payouts")
           .select("earning_id")
           .eq("id", id)
-          .eq("environment", "sandbox")
+          .eq("environment", environment)
           .single();
         if (error || !payout) throw new Error("Payout unavailable");
         const { data: earning, error: earningError } = await db
@@ -123,11 +123,12 @@ export async function manageCreatorPayout(
 }
 
 async function refreshOrder(id: string) {
+  const environment = requireFinanceEnvironment();
   const { data, error } = await createServiceClient()
     .from("orders")
     .select("*")
     .eq("id", id)
-    .eq("environment", "sandbox")
+    .eq("environment", environment)
     .single();
   if (error || !data) throw new Error("Order unavailable");
   await reconcile(data as InternalOrder);

@@ -52,9 +52,10 @@ export async function submitReservedPayout(
   id: string,
   provider: PayoutProvider = cashfreePayoutProvider,
 ) {
-  payoutConfig();
-  const payout = await payoutRpc<Payout | null>(db, "claim_creator_payout", {
+  const config = payoutConfig();
+  const payout = await payoutRpc<Payout | null>(db, "claim_creator_payout_v2", {
     p_id: id,
+    p_environment: config.environment,
   });
   if (!payout) return false;
   try {
@@ -70,23 +71,28 @@ export async function submitReservedPayout(
   }
   return true;
 }
-export async function executeSandboxEarning(id: string) {
-  payoutConfig();
+export async function executeCreatorEarning(id: string) {
+  const config = payoutConfig();
   const db = createServiceClient();
-  const payout = await payoutRpc<Payout | null>(db, "reserve_creator_payout", {
-    p_earning: id,
-  });
+  const payout = await payoutRpc<Payout | null>(
+    db,
+    "reserve_creator_payout_v2",
+    {
+      p_earning: id,
+      p_environment: config.environment,
+    },
+  );
   if (payout) await submitReservedPayout(db, payout.id);
   return !!payout;
 }
 export async function reconcilePayout(id: string) {
-  payoutReconciliationConfig();
+  const config = payoutReconciliationConfig();
   const db = createServiceClient();
   const { data, error } = await db
     .from("creator_payouts")
     .select("*")
     .eq("id", id)
-    .eq("environment", "sandbox")
+    .eq("environment", config.environment)
     .single();
   if (error || !data) throw new Error("Payout not found.");
   // Read only at the provider; neither not-found nor timeout causes resubmission.

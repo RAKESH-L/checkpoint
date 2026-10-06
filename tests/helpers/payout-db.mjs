@@ -32,6 +32,10 @@ export async function payoutDatabase(
     )
     .sort())
     await db.exec(await readFile("supabase/migrations/" + file, "utf8"));
+  if (!beforePhase2 && throughMigration >= 11)
+    await db.exec(
+      "update creator_payout_runtime set environment='sandbox' where id=1",
+    );
   await db.exec(`update profiles set role='admin' where id='${admin}'; update profiles set role='creator' where id in ('${creator}','${other}');
     insert into creator_profiles(user_id,display_name,bio,expertise,status) values('${creator}','Creator One','Handwritten interview notes','Java','approved'),('${other}','Creator Two','Handwritten database notes','SQL','approved');
     insert into notes(title,slug,price,original_price,discounted_price,published,pdf_path,creator_id,moderation_status) values('Creator Note','creator-note',100,100,100,true,'${creator}/fixture.pdf','${creator}','approved'),('Admin Note','admin-note',100,100,100,true,'${admin}/fixture.pdf',null,'admin_managed');`);

@@ -11,10 +11,12 @@ export function PayoutControl({
   operation,
   id,
   label,
+  disabled = false,
 }: {
   operation: string;
   id: string;
   label: string;
+  disabled?: boolean;
 }) {
   const [state, action, pending] = useActionState(manageCreatorPayout, {});
   return (
@@ -33,7 +35,7 @@ export function PayoutControl({
           />
         </label>
       )}
-      <button className="btn-secondary" disabled={pending}>
+      <button className="btn-secondary" disabled={pending || disabled}>
         {pending ? "Working…" : label}
       </button>
       <p role="status" className="text-sm">
@@ -43,11 +45,13 @@ export function PayoutControl({
   );
 }
 export function PayoutPolicyForm({
+  environment = "sandbox",
   mode,
   commission,
   fixedMinor,
   hold,
 }: {
+  environment?: "sandbox" | "production";
   mode: CommissionMode | null;
   commission: number | null;
   fixedMinor: number | null;
@@ -69,7 +73,9 @@ export function PayoutPolicyForm({
   return (
     <form action={action} className="panel space-y-4">
       <input type="hidden" name="operation" value="policy" />
-      <h2 className="text-xl font-semibold">Sandbox policy</h2>
+      <h2 className="text-xl font-semibold">
+        {environment === "production" ? "Production" : "Sandbox"} policy
+      </h2>
       <p className="text-sm text-slate-600">
         No default commission or delay. A blank hold blocks payout eligibility.
         Saving creates an audited policy version; previously calculated sales

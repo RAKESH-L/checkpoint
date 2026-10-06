@@ -72,10 +72,10 @@ export const cashfreePayoutProvider: PayoutProvider = {
   getBeneficiary: (id) =>
     request("/beneficiary?beneficiary_id=" + encodeURIComponent(id)),
   transfer: (payout) => {
-    payoutConfig(); // Mandatory even when the transfer client is called directly.
+    const config = payoutConfig(); // Mandatory even when the transfer client is called directly.
     const minor = Number(payout.amount_minor);
     if (
-      payout.environment !== "sandbox" ||
+      payout.environment !== config.environment ||
       !Number.isSafeInteger(minor) ||
       minor < 100
     )

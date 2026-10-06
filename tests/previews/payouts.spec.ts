@@ -1,4 +1,16 @@
 import { test, expect } from "@playwright/test";
+test("Production policy is labelled accurately without exposing configuration", async ({
+  page,
+}) => {
+  await page.goto("/admin-payouts-test?production");
+  await expect(
+    page.getByRole("heading", { name: "Production policy" }),
+  ).toBeVisible();
+  await expect(page.getByText("Sandbox policy", { exact: true })).toHaveCount(
+    0,
+  );
+  await expect(page.locator("body")).not.toContainText("CLIENT_SECRET");
+});
 test("payout methods have separate terms, explicit acceptance and pending Easy Split", async ({
   page,
 }, info) => {

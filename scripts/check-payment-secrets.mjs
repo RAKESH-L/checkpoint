@@ -9,6 +9,9 @@ const names = [
   "CASHFREE_PAYOUTS_CLIENT_ID",
   "CASHFREE_PAYOUTS_CLIENT_SECRET",
   "CASHFREE_PAYOUTS_PUBLIC_KEY",
+  "CASHFREE_PAYOUTS_PRODUCTION_CLIENT_ID",
+  "CASHFREE_PAYOUTS_PRODUCTION_CLIENT_SECRET",
+  "CASHFREE_PAYOUTS_PRODUCTION_PUBLIC_KEY",
 ];
 const configured = names.filter((name) => process.env[name]);
 const gitFiles = execFileSync(

@@ -45,7 +45,7 @@ export async function POST(request: Request) {
       .from("creator_payouts")
       .select("*")
       .eq("transfer_reference", event.data.transfer_id)
-      .eq("environment", "sandbox")
+      .eq("environment", config.environment)
       .single();
     if (error || !data) throw new PaymentError(404, "Payout not found.");
     await recordTransfer(
