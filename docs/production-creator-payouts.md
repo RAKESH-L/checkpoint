@@ -131,10 +131,12 @@ risk); PGlite tests do not establish lock contention. Manual percentage E2E rema
 deferred. Easy Split is out of scope. Sticky review flags still need a separately reviewed
 settlement operation. Live provider behavior and current account permissions remain
 unverified; all new provider tests use mocked fetch with synthetic keys. The pinned
-dependency audit reported seven existing advisories (six high, one critical), including
-critical `next` and high `eslint-config-next`, `@next/eslint-plugin-next`, `braces`,
-`fast-glob`, `micromatch` and `source-map-js`. Review/remediate these before a Production
-rollout; no unrelated dependency upgrade is included in this financial feature.
+initial dependency audit reported seven existing advisories (six high, one critical).
+The subsequent [dependency triage](dependency-security-triage.md) includes a newly
+reported Sharp advisory and applies minimal Next, Sharp and source-map-js patches.
+The updated audit has zero critical and five high findings, all five in the dev-only
+ESLint/braces chain; the runtime-only audit has zero findings. Remaining risks and
+reachability assessments are retained in that report.
 
 ## Local validation
 
