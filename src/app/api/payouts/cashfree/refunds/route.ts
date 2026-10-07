@@ -8,12 +8,12 @@ import {
   paymentFailure,
   paymentJson,
 } from "@/lib/payments/http";
-import { requirePreviewFinance } from "@/lib/payouts/config";
+import { requireFinanceEnvironment } from "@/lib/payouts/config";
 import { reconcileCreatorRefunds } from "@/lib/payouts/refunds";
 export const runtime = "nodejs";
 export async function POST(request: Request) {
   try {
-    requirePreviewFinance();
+    const environment = requireFinanceEnvironment();
     const config = cashfreeConfig();
     const raw = await limitedBody(request, 65536);
     if (
@@ -32,8 +32,8 @@ export async function POST(request: Request) {
     )
       throw new PaymentError(400, "Unsupported refund event.");
     const order = await findOrder(event.data.refund.order_id);
-    if (!order || order.environment !== "sandbox")
-      throw new PaymentError(404, "Sandbox order not found.");
+    if (!order || order.environment !== environment)
+      throw new PaymentError(404, "Order not found.");
     // Handles refund notification before the original payment webhook. Both
     // payment and refunds are fetched from PG; signed amounts are not trusted.
     await reconcile(order);

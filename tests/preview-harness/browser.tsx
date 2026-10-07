@@ -114,6 +114,11 @@ createRoot(document.getElementById("root")!).render(
     ) : location.pathname === "/admin-payouts-test" ? (
       <main className="mx-auto max-w-2xl p-4">
         <PayoutPolicyForm
+          environment={
+            new URLSearchParams(location.search).has("production")
+              ? "production"
+              : "sandbox"
+          }
           mode={null}
           fixedMinor={null}
           commission={null}

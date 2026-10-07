@@ -1,5 +1,13 @@
 // Presence and safety checks only. Never print environment values or URLs.
 if (process.argv[2]) process.loadEnvFile(process.argv[2]);
+const production = process.env.VERCEL_ENV === "production";
+const referenceName = production
+  ? "CHECKPOINT_PRODUCTION_SUPABASE_REF"
+  : "CHECKPOINT_PREVIEW_SUPABASE_REF";
+const reference = production ? "tixeijvnvsmqsctecuac" : "xxmuayqfqnxewvkulsya";
+const prefix = production
+  ? "CASHFREE_PAYOUTS_PRODUCTION_"
+  : "CASHFREE_PAYOUTS_";
 const names = [
   "NEXT_PUBLIC_SUPABASE_URL",
   "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
@@ -7,17 +15,17 @@ const names = [
   "CASHFREE_ENV",
   "CASHFREE_PAYOUTS_ENV",
   "CASHFREE_PAYOUTS_ENABLED",
-  "CASHFREE_PAYOUTS_CLIENT_ID",
-  "CASHFREE_PAYOUTS_CLIENT_SECRET",
-  "CHECKPOINT_PREVIEW_SUPABASE_REF",
+  prefix + "CLIENT_ID",
+  prefix + "CLIENT_SECRET",
+  referenceName,
 ];
 let isolated = false;
 const expectedReference = process.argv[3];
 try {
   isolated =
-    !!process.env.CHECKPOINT_PREVIEW_SUPABASE_REF &&
+    process.env[referenceName] === reference &&
     new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin ===
-      `https://${process.env.CHECKPOINT_PREVIEW_SUPABASE_REF}.supabase.co`;
+      `https://${reference}.supabase.co`;
 } catch {
   /* Missing configuration. */
 }
@@ -29,19 +37,18 @@ console.log(
     pgProductionEnabled: process.env.CASHFREE_PRODUCTION_ENABLED === "true",
     payoutSandbox: process.env.CASHFREE_PAYOUTS_ENV === "sandbox",
     payoutExecutionEnabled: process.env.CASHFREE_PAYOUTS_ENABLED === "true",
-    isolatedPreviewReferenceMatches: isolated,
+    productionDeployment: production,
+    isolatedDatabaseReferenceMatches: isolated,
     ...(expectedReference
       ? {
           expectedProjectReferenceMatches:
-            isolated &&
-            process.env.CHECKPOINT_PREVIEW_SUPABASE_REF === expectedReference,
+            isolated && process.env[referenceName] === expectedReference,
         }
       : {}),
   }),
 );
 if (
   expectedReference &&
-  (!isolated ||
-    process.env.CHECKPOINT_PREVIEW_SUPABASE_REF !== expectedReference)
+  (!isolated || process.env[referenceName] !== expectedReference)
 )
   process.exitCode = 1;

@@ -1,5 +1,8 @@
 import { requireAdmin } from "@/lib/auth";
-import { payoutConfigStatus } from "@/lib/payouts/config";
+import {
+  payoutConfigStatus,
+  requireFinanceEnvironment,
+} from "@/lib/payouts/config";
 import { commissionSummary } from "@/lib/payouts/commission";
 import {
   PayoutControl,
@@ -11,6 +14,18 @@ const money = (v: unknown) =>
   );
 export default async function AdminPayouts() {
   const { supabase } = await requireAdmin();
+  const config = payoutConfigStatus();
+  let environment;
+  try {
+    environment = requireFinanceEnvironment();
+  } catch {
+    return (
+      <div className="panel">
+        Payout administration is blocked: financial environment identity
+        mismatch.
+      </div>
+    );
+  }
   const results = await Promise.all([
     supabase
       .from("site_settings")
@@ -22,12 +37,13 @@ export default async function AdminPayouts() {
     supabase
       .from("creator_earnings")
       .select("*")
-      .eq("environment", "sandbox")
+      .eq("environment", environment)
       .order("created_at", { ascending: false })
       .limit(100),
     supabase
       .from("creator_payouts")
       .select("*")
+      .eq("environment", environment)
       .order("created_at", { ascending: false })
       .limit(100),
     supabase
@@ -38,6 +54,7 @@ export default async function AdminPayouts() {
     supabase
       .from("creator_beneficiaries")
       .select("creator_id,masked_destination,provider_status,created_at")
+      .eq("environment", environment)
       .order("created_at", { ascending: false })
       .limit(100),
     supabase
@@ -48,14 +65,15 @@ export default async function AdminPayouts() {
     supabase
       .from("creator_financial_adjustments")
       .select("*")
+      .eq("environment", environment)
       .order("created_at", { ascending: false })
       .limit(100),
   ]);
   if (results.some((r) => r.error || !r.data))
     return (
       <div className="panel">
-        Payout records unavailable. Confirm migrations 009 and 010 are installed
-        on Preview.
+        Payout records unavailable. Confirm migrations 009, 010 and 011 are
+        installed on the verified database.
       </div>
     );
   const [
@@ -67,14 +85,13 @@ export default async function AdminPayouts() {
     terms,
     adjustments,
   ] = results;
-  const config = payoutConfigStatus();
   return (
     <div className="space-y-6">
       <h1 className="text-3xl font-bold">Creator payouts</h1>
       <div className="panel">
         <p>
-          Sandbox execution: {config.enabled ? "Configured" : "Blocked"}.
-          Production execution is disabled.
+          {environment === "production" ? "Production" : "Sandbox"} execution:{" "}
+          {config.enabled ? "Enabled" : "Disabled"}.
         </p>
         {config.missing.length > 0 && (
           <p className="mt-2 break-words text-sm">
@@ -87,6 +104,7 @@ export default async function AdminPayouts() {
         </p>
       </div>
       <PayoutPolicyForm
+        environment={environment}
         mode={settings.data!.creator_commission_mode}
         fixedMinor={settings.data!.creator_commission_fixed_minor}
         commission={settings.data!.creator_commission_bps}
@@ -157,7 +175,8 @@ export default async function AdminPayouts() {
             <PayoutControl
               operation="execute"
               id={e.id}
-              label="Check eligibility & initiate Sandbox payout"
+              label={`Check eligibility & initiate ${environment === "production" ? "Production" : "Sandbox"} payout`}
+              disabled={!config.enabled}
             />
             <PayoutControl
               operation="refunds"
@@ -195,6 +214,7 @@ export default async function AdminPayouts() {
                 operation="submit"
                 id={p.id}
                 label="Submit existing reservation once"
+                disabled={!config.enabled}
               />
             )}
             <PayoutControl

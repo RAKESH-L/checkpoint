@@ -53,18 +53,21 @@ export async function onboardBeneficiary(
 ): Promise<ActionState> {
   const { user } = await requireCreator();
   try {
-    payoutReconciliationConfig();
+    const config = payoutReconciliationConfig();
     const input = beneficiaryInput(form);
     const db = createServiceClient();
-    const b = await payoutRpc<{ id: string; provider_id: string }>(
-      db,
-      "begin_creator_beneficiary",
-      {
-        p_creator: user.id,
-        p_last_four:
-          input.beneficiary_instrument_details.bank_account_number.slice(-4),
-      },
-    );
+    const b = await payoutRpc<{
+      id: string;
+      provider_id: string;
+      environment: string;
+    }>(db, "begin_creator_beneficiary_v2", {
+      p_creator: user.id,
+      p_environment: config.environment,
+      p_last_four:
+        input.beneficiary_instrument_details.bank_account_number.slice(-4),
+    });
+    if (b.environment !== config.environment)
+      throw new Error("Beneficiary environment mismatch");
     try {
       const result = await cashfreePayoutProvider.createBeneficiary({
         beneficiary_id: b.provider_id,
@@ -94,20 +97,20 @@ export async function onboardBeneficiary(
   } catch {
     return {
       error:
-        "Setup is unavailable. Check Sandbox configuration, terms, or pending beneficiary/transfer reconciliation.",
+        "Setup is unavailable. Check payout configuration, terms, or pending beneficiary/transfer reconciliation.",
     };
   }
 }
 export async function refreshBeneficiary(): Promise<ActionState> {
   const { user } = await requireCreator();
   try {
-    payoutReconciliationConfig();
+    const config = payoutReconciliationConfig();
     const db = createServiceClient();
     const { data, error } = await db
       .from("creator_beneficiaries")
       .select("id,provider_id")
       .eq("creator_id", user.id)
-      .eq("environment", "sandbox")
+      .eq("environment", config.environment)
       .order("created_at", { ascending: false })
       .limit(1)
       .single();

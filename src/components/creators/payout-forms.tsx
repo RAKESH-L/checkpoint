@@ -31,7 +31,7 @@ export function PayoutMethodCard({
       <p className="text-sm font-medium text-indigo-700">
         {method === "easy_split"
           ? "Integration pending / not yet active"
-          : "Sandbox integration · payouts subject to eligibility"}
+          : "Payouts subject to eligibility"}
         {selected ? " · Selected" : ""}
       </p>
       <p className="text-sm text-slate-600">
@@ -84,7 +84,7 @@ export function BeneficiaryForm({ enabled }: { enabled: boolean }) {
       </p>
       {!enabled && (
         <p className="text-sm text-amber-800">
-          Sandbox onboarding is not configured yet. Your earnings remain
+          Payout onboarding is not configured yet. Your earnings remain
           recorded.
         </p>
       )}
